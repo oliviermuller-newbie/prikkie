@@ -362,13 +362,14 @@ const EX = [
   'Kennismaken met Lisa, half uur, volgende week, online',
   'Lunch met Daan en Noor, over twee weken, in de stad',
 ];
+const askLine = () => { const n = String(ME.settings?.ownerName || ME.user?.name || '').trim().split(/\s+/)[0]; return n ? `Wat zullen we plannen, ${n}?` : 'Wat zullen we plannen?'; };
 async function renderHome() {
   const polls = await api('GET', '/api/polls');
   const open = polls.filter((p) => p.status === 'open'), done = polls.filter((p) => p.status === 'booked');
   $app.innerHTML = `${topbar()}
   <form class="magic" id="mf" style="margin-top:14px">
-    <label for="mt" class="sr">Wat zullen we plannen?</label>
-    <textarea id="mt" rows="3" placeholder="Wat zullen we plannen?"></textarea>
+    <label for="mt" class="sr">${esc(askLine())}</label>
+    <textarea id="mt" rows="3" placeholder="${esc(askLine())}"></textarea>
     <div class="spread">
       ${SpeechRec ? `<button type="button" class="mic" id="mic" aria-label="Inspreken" aria-pressed="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>` : '<span></span>'}
       <button class="btn go big" id="mgo">Plan het</button>
