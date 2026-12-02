@@ -25,7 +25,7 @@ De database maakt zichzelf aan bij het eerste bezoek. Accounts maak je in de app
 3. Zet `GOOGLE_CLIENT_ID` en `GOOGLE_CLIENT_SECRET` als secrets in Cloudflare.
 4. Koppel je agenda in Overlap via Instellingen.
 
-Daarna kijkt Prikkie naar je echte vrije plekken en verstuurt hij de uitnodigingen. Zonder koppeling gebruikt Overlap je werktijden, en zet iedereen het moment zelf in zijn agenda via de knop op de link.
+Daarna kijkt Overlap naar je echte vrije plekken en verstuurt hij de uitnodigingen. Zonder koppeling gebruikt Overlap je werktijden, en zet iedereen het moment zelf in zijn agenda via de knop op de link.
 
 ### Optioneel: e-mail
 
