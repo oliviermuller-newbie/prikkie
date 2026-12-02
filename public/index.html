@@ -3,13 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Prikkie</title>
-<meta name="description" content="Plan een moment met iedereen, zonder in hun agenda te kijken.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 19v11' stroke='%2315171c' stroke-width='3' stroke-linecap='round'/%3E%3Ccircle cx='16' cy='11' r='9' fill='%23ff4d2e'/%3E%3Ccircle cx='13' cy='8' r='2.6' fill='%23fff' opacity='.55'/%3E%3C/svg%3E">
+<title>Overlap</title>
+<meta name="description" content="Plan een afspraak met een groep via één link. Iedereen geeft aan wanneer hij niet kan; het moment dat overblijft, staat vast.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='12' cy='16' r='9' fill='none' stroke='%230f1a2e' stroke-width='3'/%3E%3Ccircle cx='20' cy='16' r='9' fill='none' stroke='%232453e6' stroke-width='3'/%3E%3C/svg%3E">
 <!--FONTS-->
 <style>
-@font-face{font-family:Gabarito;font-weight:700;font-display:swap;src:url(/fonts/gabarito-latin-700-normal.woff2) format('woff2')}
-@font-face{font-family:Gabarito;font-weight:800;font-display:swap;src:url(/fonts/gabarito-latin-800-normal.woff2) format('woff2')}
 @font-face{font-family:'Schibsted Grotesk';font-weight:400;font-display:swap;src:url(/fonts/schibsted-grotesk-latin-400-normal.woff2) format('woff2')}
 @font-face{font-family:'Schibsted Grotesk';font-weight:500;font-display:swap;src:url(/fonts/schibsted-grotesk-latin-500-normal.woff2) format('woff2')}
 @font-face{font-family:'Schibsted Grotesk';font-weight:600;font-display:swap;src:url(/fonts/schibsted-grotesk-latin-600-normal.woff2) format('woff2')}
@@ -18,17 +16,17 @@
 <!--/FONTS-->
 <style>
 /*
-VOICE: vriendelijk en kort, zoals een collega die het even regelt; een knipoog, nooit kinderachtig.
-IDEA: een prikbord — momenten zijn kaartjes, "ja" is er een punaise in prikken.
-PICTURE: de kaartjes zelf; een koraalrode punaise valt erin bij "ja", het gouden kaartje is het beste moment.
-COLOUR and TYPE: koel wit, inktzwart, koraal #ff4d2e als punaise, citroen #ffd23f voor "beste" en "misschien"; Gabarito 800 voor koppen en tijden, Schibsted Grotesk voor tekst.
+VOICE: zakelijk, kort en vriendelijk; zoals een goede office manager die het regelt.
+IDEA: overlap — twee cirkels die elkaar raken; het moment waarop iedereen kan.
+PICTURE: de momentkaarten zelf; gekozen kaarten krijgen een blauwe rand, het vastgelegde moment een blauwe kaart.
+COLOUR and TYPE: koel wit, inktblauw #0f1a2e, één accent blauw #2453e6 met lichtblauwe velden; Schibsted Grotesk voor alles.
 LAYOUT: één rustige kolom tot 720px, de werkende flow staat bovenaan, alles stapelt op de telefoon.
 */
 :root{color-scheme:light dark;
---bg:light-dark(#f3f3ef,#111214);--card:light-dark(#ffffff,#1b1c20);--ink:light-dark(#15171c,#f2f1ec);--soft:light-dark(#5d616b,#a4a7af);
---line:light-dark(#e2e1db,#2b2d33);--pin:#ff4d2e;--pin-ink:#ffffff;--pin-soft:light-dark(#ffe3dc,#3a1d17);
---lemon:#ffd23f;--lemon-soft:light-dark(#fff4c7,#3a3215);--ok:light-dark(#127a52,#5fd3a2);--shadow:0 1px 0 light-dark(#e6e5df,#000),0 8px 24px -14px light-dark(rgba(20,20,30,.25),rgba(0,0,0,.7));
---r:18px;--display:Gabarito,'Schibsted Grotesk',system-ui,sans-serif}
+--bg:light-dark(#f4f6f9,#0d1117);--card:light-dark(#ffffff,#161b24);--ink:light-dark(#0f1a2e,#eef2f8);--soft:light-dark(#5a6478,#9aa5b8);
+--line:light-dark(#e1e6ee,#263042);--pin:#2453e6;--pin-ink:#ffffff;--pin-soft:light-dark(#e8eefd,#17244a);
+--lemon:light-dark(#d9e3fd,#22346b);--lemon-soft:light-dark(#f2f6ff,#141d33);--ok:light-dark(#127a52,#5fd3a2);--shadow:0 1px 0 light-dark(#e6e5df,#000),0 8px 24px -14px light-dark(rgba(20,20,30,.25),rgba(0,0,0,.7));
+--r:14px;--display:'Schibsted Grotesk',system-ui,sans-serif}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -38,7 +36,7 @@ button,input,textarea,select{font:inherit;color:inherit}
 a{color:inherit}
 .wrap{max-width:720px;margin:0 auto;padding:0 max(4vw,16px) 96px}
 header.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 0 8px}
-.logo{display:flex;align-items:center;gap:8px;font:800 24px/1 var(--display);letter-spacing:-.02em;text-decoration:none;background:none;border:0;padding:0;cursor:pointer}
+.logo{display:flex;align-items:center;gap:9px;font:700 22px/1 var(--display);letter-spacing:-.02em;text-decoration:none;background:none;border:0;padding:0;cursor:pointer}
 .logo svg{width:28px;height:28px}
 h1{font:800 clamp(32px,7vw,48px)/1.04 var(--display);letter-spacing:-.025em;margin:22px 0 10px;text-wrap:balance}
 h2{font:800 24px/1.15 var(--display);letter-spacing:-.015em;margin:34px 0 12px}
@@ -75,6 +73,7 @@ label.f{display:block;font-weight:600;font-size:14px;margin:0 0 6px}
 .magic textarea::placeholder{color:color-mix(in srgb,var(--bg) 45%,transparent)}
 .magic .hint{color:color-mix(in srgb,var(--bg) 60%,transparent);font-size:14px}
 .magic .go{background:var(--pin);color:#fff}
+.magic{background:linear-gradient(160deg,#0f1a2e,#18295a);color:#fff}.magic textarea::placeholder{color:rgba(255,255,255,.45)}.magic .hint{color:rgba(255,255,255,.7)}.magic #ex{box-shadow:inset 0 0 0 2px rgba(255,255,255,.25)!important;color:#fff!important}
 
 /* lijst */
 .plist{display:grid;gap:12px}
@@ -87,7 +86,7 @@ label.f{display:block;font-weight:600;font-size:14px;margin:0 0 6px}
 .badge{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;padding:4px 10px;border-radius:999px;background:var(--pin-soft);white-space:nowrap}
 .badge svg{width:14px;height:16px;flex:none}
 .empty svg{width:44px;height:52px}
-.badge.gold{background:var(--lemon);color:#2a2200}
+.badge.gold{background:var(--lemon);color:light-dark(#0f2a7a,#cfdcff)}
 .badge.ok{background:light-dark(#dff5ea,#123326);color:var(--ok)}
 
 /* slotkaartjes */
@@ -105,7 +104,7 @@ label.f{display:block;font-weight:600;font-size:14px;margin:0 0 6px}
 .seg{display:inline-grid;grid-auto-flow:column;gap:4px;background:var(--bg);padding:4px;border-radius:999px}
 .seg button{min-width:44px;height:40px;padding:0 12px;border:0;border-radius:999px;background:transparent;font-weight:700;font-size:14px;cursor:pointer;color:var(--soft)}
 .seg button[aria-pressed=true].y{background:var(--pin);color:#fff}
-.seg button[aria-pressed=true].m{background:var(--lemon);color:#2a2200}
+.seg button[aria-pressed=true].m{background:var(--lemon);color:light-dark(#0f2a7a,#cfdcff)}
 .seg button[aria-pressed=true].n{background:var(--ink);color:var(--bg)}
 .slot .rm{border:0;background:var(--bg);width:40px;height:40px;border-radius:50%;cursor:pointer;font-size:20px;color:var(--soft)}
 
@@ -116,7 +115,7 @@ label.f{display:block;font-weight:600;font-size:14px;margin:0 0 6px}
 .faces{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
 .face{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:12px;background:var(--line);color:var(--soft)}
 .face.yes{background:var(--pin);color:#fff}
-.face.maybe{background:var(--lemon);color:#2a2200}
+.face.maybe{background:var(--lemon);color:light-dark(#0f2a7a,#cfdcff)}
 .face.no{background:transparent;box-shadow:inset 0 0 0 2px var(--line);text-decoration:line-through}
 .share{display:grid;gap:8px}
 .srow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
@@ -125,19 +124,19 @@ label.f{display:block;font-weight:600;font-size:14px;margin:0 0 6px}
 .state.done{color:var(--ok);font-weight:600}
 
 /* geprikt */
-.ticket{position:relative;background:var(--lemon);color:#231c00;border-radius:24px;padding:26px 24px 24px;box-shadow:var(--shadow);overflow:hidden}
+.ticket{position:relative;background:var(--pin);color:#fff;border-radius:24px;padding:26px 24px 24px;box-shadow:var(--shadow);overflow:hidden}
 .ticket .big{font:800 clamp(30px,8vw,46px)/1.02 var(--display);letter-spacing:-.025em}
 .ticket .tackbig{position:absolute;top:-8px;right:26px;width:46px;height:54px}
-.ticket .btn.ghost{color:#231c00;box-shadow:inset 0 0 0 2px rgba(35,28,0,.25)}
+.ticket .btn{background:#fff;color:#0f1a2e}.ticket .btn.ghost{background:transparent;color:#fff;box-shadow:inset 0 0 0 2px rgba(255,255,255,.4)}.ticket a{color:#fff}.ticket .tackbig{display:none}
 
 .toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,40px);opacity:0;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:999px;font-weight:600;font-size:15px;transition:.25s;z-index:50;max-width:92vw;text-align:center}
 .toast.on{transform:translate(-50%,0);opacity:1}
-.demo{background:var(--lemon);color:#2a2200;font-size:14px;font-weight:600;padding:9px max(4vw,16px);text-align:center}
+.demo{background:var(--lemon);color:light-dark(#0f2a7a,#cfdcff);font-size:14px;font-weight:600;padding:9px max(4vw,16px);text-align:center}
 .demo button{background:none;border:0;text-decoration:underline;font-weight:700;cursor:pointer;color:inherit;padding:0 4px}
 .empty{text-align:center;padding:30px 10px;color:var(--soft)}
 .loading{padding:60px 0;text-align:center;color:var(--soft)}
 .sticky{position:sticky;bottom:12px;z-index:5;margin-top:22px}
-.sticky .btn{width:100%;box-shadow:0 14px 30px -12px rgba(255,77,46,.6)}
+.sticky .btn{width:100%;box-shadow:0 14px 30px -12px rgba(36,83,230,.55)}
 details.more summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
 .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
 .switch{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;cursor:pointer}
@@ -196,7 +195,7 @@ details.more summary{cursor:pointer;font-weight:600;min-height:44px;display:flex
 <div class="wrap" id="app"><div class="loading">Even laden…</div></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <symbol id="tack" viewBox="0 0 26 30"><path d="M13 15v14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="13" cy="10" r="9" fill="#ff4d2e"/><circle cx="10" cy="7" r="2.6" fill="#fff" opacity=".55"/></symbol>
+  <symbol id="tack" viewBox="0 0 26 26"><circle cx="13" cy="13" r="12" fill="#2453e6"/><path d="M7.5 13.5l3.8 3.8 7.2-7.6" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 </svg>
 <!--DEMO-->
 <script>
@@ -207,7 +206,7 @@ const TZ = 'Europe/Amsterdam';
 const $app = document.getElementById('app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const tack = (cls = 'tack') => `<svg class="${cls}" aria-hidden="true" style="color:var(--ink)"><use href="#tack"/></svg>`;
-const logo = `<svg viewBox="0 0 26 30" aria-hidden="true" style="color:var(--ink)"><use href="#tack"/></svg>`;
+const logo = `<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="12" cy="16" r="9" fill="none" stroke="var(--ink)" stroke-width="3"/><circle cx="20" cy="16" r="9" fill="none" stroke="var(--pin)" stroke-width="3"/></svg>`;
 let ME = { owner: false, features: {}, settings: null };
 let timer = null;
 
@@ -239,7 +238,7 @@ function route() {
     const i = h.indexOf('-'); const k = i < 0 ? h : h.slice(0, i), v = i < 0 ? '' : h.slice(i + 1);
     if (k === 'p') return { name: 'invitee', id: v };
     if (k === 'j') return { name: 'join', id: v };
-    if (k === 'prikkie') return { name: 'detail', id: v };
+    if (k === 'verzoek') return { name: 'detail', id: v };
     if (k === 'nieuw') return { name: 'compose' };
     if (k === 'instellingen') return { name: 'settings' };
     return { name: 'home' };
@@ -247,7 +246,7 @@ function route() {
   const p = location.pathname; let m;
   if ((m = p.match(/^\/p\/([\w-]+)/))) return { name: 'invitee', id: m[1] };
   if ((m = p.match(/^\/j\/([\w-]+)/))) return { name: 'join', id: m[1] };
-  if ((m = p.match(/^\/prikkie\/([\w-]+)/))) return { name: 'detail', id: m[1] };
+  if ((m = p.match(/^\/verzoek\/([\w-]+)/))) return { name: 'detail', id: m[1] };
   if (p === '/nieuw') return { name: 'compose' };
   if (p === '/instellingen') return { name: 'settings' };
   return { name: 'home' };
@@ -307,7 +306,8 @@ async function render() {
     if (r.name === 'invitee') return await renderInvitee(r.id);
     if (r.name === 'join') return await renderJoin(r.id);
     ME = await api('GET', '/api/me');
-    if (!ME.owner) return renderLogin();
+    if (!ME.owner) return renderLogin(store.get('prikkie-has-account') ? 'login' : 'signup');
+    store.set('prikkie-has-account', '1');
     if (r.name === 'compose') return await renderCompose();
     if (r.name === 'detail') return await renderDetail(r.id);
     if (r.name === 'settings') return renderSettings();
@@ -317,16 +317,38 @@ async function render() {
   }
 }
 function topbar(owner = true) {
-  return `<header class="top"><button class="logo" ${owner ? 'data-nav="/"' : ''} aria-label="Prikkie">${logo}<span>Prikkie</span></button>
+  return `<header class="top"><button class="logo" ${owner ? 'data-nav="/"' : ''} aria-label="Overlap">${logo}<span>Overlap</span></button>
   ${owner ? `<button class="icon-btn" data-nav="/instellingen" aria-label="Instellingen"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.4"/><circle cx="10" cy="17" r="2.4"/></svg></button>` : ''}</header>`;
 }
 
-/* ---------- inloggen ---------- */
-function renderLogin() {
-  $app.innerHTML = `${topbar(false)}<h1>Welkom terug.</h1><p class="muted">Log in om iets te plannen.</p>
-  <form id="lf" class="card stack" style="margin-top:22px"><div><label class="f" for="pw">Wachtwoord</label><input class="input" id="pw" type="password" autocomplete="current-password" required></div>
-  <button class="btn pin big" style="width:100%">Inloggen</button></form>`;
-  document.getElementById('lf').onsubmit = async (e) => { e.preventDefault(); try { await api('POST', '/api/login', { password: document.getElementById('pw').value }); render(); } catch (err) { toast(err.message); } };
+/* ---------- account ---------- */
+function renderLogin(mode = 'signup') {
+  const up = mode === 'signup';
+  const g = ME.features?.google;
+  $app.innerHTML = `${topbar(false)}
+  <h1>${up ? 'Plan een moment met iedereen.' : 'Welkom terug.'}</h1>
+  <p class="muted">${up ? 'Maak eenmalig een account. Daarna stuur je één link en kiest iedereen zelf.' : 'Log in om verder te plannen.'}</p>
+  <div class="card stack" style="margin-top:20px">
+    ${g ? `<a class="btn big" href="/auth/google/start" style="width:100%"><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg> Ga verder met Google</a>
+    <p class="small muted" style="text-align:center;margin:0">of met je e-mail</p>` : ''}
+    <form id="af" class="stack">
+      ${up ? `<div><label class="f" for="nm">Je naam</label><input class="input" id="nm" autocomplete="name" required></div>` : ''}
+      <div><label class="f" for="em">E-mail</label><input class="input" id="em" type="email" autocomplete="email" required></div>
+      <div><label class="f" for="pw">Wachtwoord${up ? ' <span class="muted" style="font-weight:400">(minstens 8 tekens)</span>' : ''}</label><input class="input" id="pw" type="password" minlength="${up ? 8 : 1}" autocomplete="${up ? 'new-password' : 'current-password'}" required></div>
+      <button class="btn pin big" style="width:100%">${up ? 'Maak mijn account' : 'Inloggen'}</button>
+    </form>
+  </div>
+  <p class="small" style="text-align:center;margin-top:16px">${up ? 'Heb je al een account?' : 'Nog geen account?'} <a href="#" id="sw">${up ? 'Log in' : 'Maak er een'}</a></p>`;
+  document.getElementById('sw').onclick = (e) => { e.preventDefault(); renderLogin(up ? 'login' : 'signup'); };
+  document.getElementById('af').onsubmit = async (e) => {
+    e.preventDefault();
+    const v = (x) => document.getElementById(x)?.value.trim();
+    try {
+      await api('POST', up ? '/api/signup' : '/api/login', { name: v('nm'), email: v('em'), password: document.getElementById('pw').value });
+      if (up) window.__welcome = true;
+      render();
+    } catch (err) { toast(err.message); if (err.status === 409) renderLogin('login'); }
+  };
 }
 
 /* ---------- home ---------- */
@@ -340,15 +362,16 @@ async function renderHome() {
   const polls = await api('GET', '/api/polls');
   const open = polls.filter((p) => p.status === 'open'), done = polls.filter((p) => p.status === 'booked');
   $app.innerHTML = `${topbar()}
-  <h1>Wat wil je plannen?</h1>
+  <h1>Wat wil je plannen${ME.settings?.ownerName ? ', ' + esc(ME.settings.ownerName.split(' ')[0]) : ''}?</h1>
+  ${!DEMO && ME.features.google && !ME.settings?.googleConnected ? `<a class="card row" href="/auth/google/start?mode=calendar" style="text-decoration:none;margin-bottom:14px;gap:12px"><svg width="22" height="26" viewBox="0 0 26 30" aria-hidden="true" style="color:var(--ink);flex:none"><use href="#tack"/></svg><span style="flex:1"><strong>Koppel je Google Agenda</strong><br><span class="small muted">Dan stelt Overlap alleen momenten voor waarop je echt vrij bent.</span></span><span class="muted">›</span></a>` : ''}
   <form class="magic" id="mf">
-    <label for="mt" class="hint">Zeg het in één zin. Prikkie bedenkt de opzet, zoekt tijd in je agenda en maakt één link voor iedereen.</label>
+    <label for="mt" class="hint">Zeg het in één zin. Overlap stelt de opzet voor, zoekt tijd in je agenda en maakt één link voor iedereen.</label>
     <textarea id="mt" rows="3" placeholder="${esc(EX[0])}"></textarea>
     <div class="spread"><button type="button" class="btn sm ghost" id="ex" style="color:inherit;box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--bg) 25%,transparent)">Voorbeeld</button>
-    <button class="btn go big" id="mgo">Prik maar</button></div>
+    <button class="btn go big" id="mgo">Plan het</button></div>
   </form>
   ${open.length ? `<h2>Loopt nog</h2><div class="plist">${open.map(pItem).join('')}</div>` : ''}
-  ${done.length ? `<h2>Geprikt</h2><div class="plist">${done.slice(0, 10).map(pItem).join('')}</div>` : ''}
+  ${done.length ? `<h2>Vastgelegd</h2><div class="plist">${done.slice(0, 10).map(pItem).join('')}</div>` : ''}
   ${!polls.length ? `<div class="empty" style="margin-top:28px"><p>Nog niks gepland. Typ hierboven wat je wilt plannen.</p></div>` : ''}`;
   const mt = document.getElementById('mt');
   let ei = 0; document.getElementById('ex').onclick = () => { mt.value = EX[ei++ % EX.length]; mt.focus(); };
@@ -361,8 +384,8 @@ function pItem(p) {
   const line = booked ? dayLabel(slot.start) + ', ' + hm(slot.start)
     : p.left === 0 ? 'Alle momenten vallen af, voeg nieuwe toe'
     : `${p.done} van ${p.total || '?'} gekozen · ${p.left} ${p.left === 1 ? 'moment' : 'momenten'} over`;
-  return `<button class="card pitem ${booked ? 'booked' : ''}" data-nav="/prikkie/${esc(p.id)}">
-    <span class="dot">${booked ? `<svg viewBox="0 0 24 24" fill="none" stroke="#7a5d00" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>` : tack('')}</span>
+  return `<button class="card pitem ${booked ? 'booked' : ''}" data-nav="/verzoek/${esc(p.id)}">
+    <span class="dot">${booked ? `<svg viewBox="0 0 24 24" fill="none" stroke="#2453e6" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>` : tack('')}</span>
     <span><h3>${esc(p.title)}</h3><span class="small muted">${esc(line)}</span>
     ${booked || !p.total ? '' : `<span class="meter" style="display:block"><i style="width:${Math.round(p.done / p.total * 100)}%"></i></span>`}</span>
     <span aria-hidden="true" class="muted">›</span></button>`;
@@ -375,7 +398,7 @@ async function renderCompose() {
   const text = seed?.text || '';
   const S = { slots: [], source: '', autoBook: st.autoBook ?? true, text };
   if (text) {
-    $app.innerHTML = `${topbar()}<h1>Even denken…</h1><p class="muted">"${esc(text)}"</p><div class="think"><i></i><i></i><i></i><span>${ME.features.ai ? 'Prikkie bedenkt de beste opzet' : 'Opzet maken'}</span></div>`;
+    $app.innerHTML = `${topbar()}<h1>Even denken…</h1><p class="muted">"${esc(text)}"</p><div class="think"><i></i><i></i><i></i><span>${ME.features.ai ? 'De beste opzet bepalen' : 'Opzet maken'}</span></div>`;
     let s = null;
     if (ME.features.ai) { try { s = await api('POST', '/api/parse', { text }); } catch {} }
     Object.assign(S, localStructure(text), s || {});
@@ -387,7 +410,7 @@ async function renderCompose() {
   const draw = () => {
     $app.innerHTML = `${topbar()}
     <div class="row" style="margin-top:14px"><span class="badge">${tack('')} ${esc(S.type || 'Meeting')}</span><span class="badge gold">${durLabel(S.durationMin)} · ${esc(S.format === 'online' ? 'online' : S.format === 'bellen' ? 'bellen' : S.location || 'op locatie')}</span></div>
-    <h1 id="ttl">${esc(S.title || 'Nieuwe Prikkie')}</h1>
+    <h1 id="ttl">${esc(S.title || 'Nieuwe afspraak')}</h1>
     <div class="stack">
       <div class="card stack">
         <div><label class="f" for="t">Titel</label><input class="input" id="t" value="${esc(S.title)}"></div>
@@ -407,15 +430,15 @@ async function renderCompose() {
       </div>
 
       <div class="card stack">
-        <div><h3>Wie doen er mee?</h3><p class="small muted" style="margin:4px 0 0">Optioneel. Iedereen met de link kan zelf zijn naam invullen. Namen hier zorgen ervoor dat Prikkie weet wanneer iedereen er is.</p></div>
+        <div><h3>Wie doen er mee?</h3><p class="small muted" style="margin:4px 0 0">Optioneel. Iedereen met de link kan zelf zijn naam invullen. Namen hier zorgen ervoor dat Overlap weet wanneer iedereen er is.</p></div>
         <div class="chips" id="ppl"></div>
         <form class="row" id="pf"><input class="input" id="pn" placeholder="Naam" style="flex:1 1 160px"><button class="btn sm">Voeg toe</button></form>
       </div>
-      <details class="more"><summary>Locatie, deadline en automatisch prikken</summary>
+      <details class="more"><summary>Locatie, deadline en automatisch vastleggen</summary>
         <div class="card stack" style="margin-top:8px">
           <div><label class="f" for="loc">Waar</label><input class="input" id="loc" value="${esc(S.location || '')}" placeholder="Leeg bij online"></div>
           <label class="switch"><span>Google Meet-link</span><input type="checkbox" id="meet" ${S.meet ? 'checked' : ''}></label>
-          <label class="switch"><span>Automatisch prikken zodra iedereen kan</span><input type="checkbox" id="ab" ${S.autoBook ? 'checked' : ''}></label>
+          <label class="switch"><span>Automatisch vastleggen zodra iedereen kan</span><input type="checkbox" id="ab" ${S.autoBook ? 'checked' : ''}></label>
           <div><label class="f" for="dl">Uiterlijk kiezen op</label><input class="input" type="date" id="dl"></div>
         </div></details>
     </div>
@@ -441,7 +464,7 @@ async function renderCompose() {
   }
   function bind() {
     drawPeople(); if (S.slots.length) { drawSlots(); } else suggest();
-    $('t').oninput = () => { S.title = $('t').value; $('ttl').textContent = S.title || 'Nieuwe Prikkie'; };
+    $('t').oninput = () => { S.title = $('t').value; $('ttl').textContent = S.title || 'Nieuwe afspraak'; };
     $('g').oninput = () => { S.goal = $('g').value; };
     $('dur').onclick = (e) => { const b = e.target.closest('.chip'); if (!b) return; S.durationMin = +b.dataset.v; scale(); S.slots = S.slots.filter((s) => s.id.startsWith('c')); draw(); };
     $('ppl').onclick = (e) => { const b = e.target.closest('button[data-i]'); if (b) { S.people.splice(+b.dataset.i, 1); drawPeople(); } };
@@ -472,7 +495,7 @@ async function renderCompose() {
           durationMin: S.durationMin, people: S.people, slots: S.slots, location: $('loc').value.trim(), meet: $('meet').checked,
           autoBook: $('ab').checked, deadline: dl ? new Date(zonedIso(dl, '23:59')).toISOString() : null,
         });
-        window.__fresh = true; nav('/prikkie/' + r.id);
+        window.__fresh = true; nav('/verzoek/' + r.id);
       } catch (e) { toast(e.message); b.disabled = false; b.textContent = 'Maak de link'; }
     };
   }
@@ -500,7 +523,7 @@ async function renderDetail(id) {
   <h1>${esc(P.title)}</h1>
 
   ${booked ? `<div class="ticket pop" style="margin-top:12px">${tack('tackbig')}
-     <p class="small" style="font-weight:700;margin-bottom:6px">Geprikt · ${esc(P.bookedReason || '')}</p>
+     <p class="small" style="font-weight:700;margin-bottom:6px">Vastgelegd · ${esc(P.bookedReason || '')}</p>
      <div class="big">${esc(dayLabel(bslot.start))}</div><div class="big">${hm(bslot.start)}–${hm(bslot.end)}</div>
      <div class="row" style="margin-top:16px">${/^https:\/\//.test(P.eventLink || '') ? `<a class="btn" href="${esc(P.eventLink)}" target="_blank" rel="noopener">Open in Google Agenda</a>` : ''}<span class="small">${P.eventLink ? 'Uitnodigingen zijn verstuurd vanuit je agenda.' : 'Iedereen ziet het moment op de link en kan het in zijn agenda zetten.'}</span></div></div>`
   : `<div class="sharecard ${fresh ? 'pop' : ''}" style="margin-top:12px">
@@ -512,12 +535,12 @@ async function renderDetail(id) {
         ${DEMO ? `<button class="btn" data-nav="/j/${esc(P.openToken)}">Open als genodigde</button>` : `<a class="btn" href="mailto:?subject=${encodeURIComponent(P.title + ': wanneer kun je?')}&body=${encodeURIComponent(msg)}">Mail</a>`}</div>
     </div>`}
 
-  <h2>${booked ? 'Hoe het ging' : `${inRace.length} van ${P.board.length} momenten nog in de race`}</h2>
+  <h2>${booked ? 'Hoe het ging' : `${inRace.length} van ${P.board.length} momenten nog mogelijk`}</h2>
   ${!booked && !inRace.length ? `<div class="card stack"><p style="margin:0">Op elk moment kan iemand niet. Voeg nieuwe momenten toe; ze verschijnen meteen op de link.</p><button class="btn pin" id="add">+ 3 nieuwe momenten</button></div>` : ''}
   <div class="res">${inRace.map((s, i) => `<div class="ritem ${!booked && i === 0 && s.yes.length ? 'best' : ''}">
-      <div><div class="row"><h3>${esc(shortDay(s.start))} · ${hm(s.start)}–${hm(s.end)}</h3>${!booked && i === 0 && s.yes.length ? '<span class="badge gold">Voorop</span>' : ''}${booked && s.id === P.bookedSlot ? '<span class="badge gold">Geprikt</span>' : ''}</div>
+      <div><div class="row"><h3>${esc(shortDay(s.start))} · ${hm(s.start)}–${hm(s.end)}</h3>${!booked && i === 0 && s.yes.length ? '<span class="badge gold">Voorop</span>' : ''}${booked && s.id === P.bookedSlot ? '<span class="badge gold">Vastgelegd</span>' : ''}</div>
         <div class="faces">${s.yes.map((p) => `<span class="face yes" title="${esc(p.name)} kan">${esc(initials(p.name))}</span>`).join('') || '<span class="small muted">Nog niemand gekozen</span>'}</div></div>
-      ${booked ? '' : `<button class="btn ${i === 0 ? 'pin' : 'ghost'} sm" data-book="${esc(s.id)}">Prik dit</button>`}</div>`).join('')}</div>
+      ${booked ? '' : `<button class="btn ${i === 0 ? 'pin' : 'ghost'} sm" data-book="${esc(s.id)}">Leg vast</button>`}</div>`).join('')}</div>
   ${out.length ? `<h3 style="margin:22px 0 10px">Afgevallen</h3><div class="outlist">${out.map((s) => `<div class="outrow"><span><s>${esc(shortDay(s.start))} · ${hm(s.start)}</s></span><span class="small">${s.past ? 'voorbij' : esc(names(s.no.map((n) => n.name))) + ' kan niet'}</span></div>`).join('')}</div>` : ''}
 
   <h2>Wie</h2>
@@ -529,16 +552,16 @@ async function renderDetail(id) {
 
   ${P.goal || P.agenda?.length ? `<details class="more" style="margin-top:18px"><summary>Opzet van de meeting</summary><div class="card stack" style="margin-top:8px">${P.goal ? `<p class="goal">${esc(P.goal)}</p>` : ''}${P.agenda?.length ? `<ol class="agenda">${P.agenda.map((a) => `<li><b>${a.min}′</b><span>${esc(a.item)}</span></li>`).join('')}</ol>` : ''}</div></details>` : ''}
   ${booked ? '' : `<div class="card stack" style="margin-top:14px">
-    <label class="switch"><span>Automatisch prikken zodra iedereen kan</span><input type="checkbox" id="ab" ${P.autoBook ? 'checked' : ''}></label>
+    <label class="switch"><span>Automatisch vastleggen zodra iedereen kan</span><input type="checkbox" id="ab" ${P.autoBook ? 'checked' : ''}></label>
     ${inRace.length ? '<button class="btn ghost" id="add">+ Meer momenten toevoegen</button>' : ''}
     <button class="btn ghost" id="can">Annuleren</button></div>`}`;
 
   const $ = (x) => document.getElementById(x);
   if ($('cp')) $('cp').onclick = async () => toast((await copy(msg)) ? 'Bericht met link gekopieerd' : link);
   $app.querySelectorAll('[data-copy]').forEach((b) => b.onclick = async () => toast((await copy(b.dataset.copy)) ? 'Persoonlijke link gekopieerd' : b.dataset.copy));
-  $app.querySelectorAll('[data-book]').forEach((b) => b.onclick = async () => { b.disabled = true; b.textContent = 'Prikken…'; try { await api('POST', `/api/polls/${id}/book`, { slotId: b.dataset.book }); toast('Geprikt!'); render(); } catch (e) { toast(e.message); b.disabled = false; } });
+  $app.querySelectorAll('[data-book]').forEach((b) => b.onclick = async () => { b.disabled = true; b.textContent = 'Vastleggen…'; try { await api('POST', `/api/polls/${id}/book`, { slotId: b.dataset.book }); toast('Vastgelegd!'); render(); } catch (e) { toast(e.message); b.disabled = false; } });
   if ($('af')) $('af').onsubmit = async (e) => { e.preventDefault(); const n = $('an').value.trim(); if (!n) return; await api('POST', `/api/polls/${id}/invitees`, { name: n }); toast(`${n} toegevoegd`); render(); };
-  if ($('ab')) $('ab').onchange = () => api('PATCH', '/api/polls/' + id, { autoBook: $('ab').checked }).then(() => toast($('ab').checked ? 'Prikt automatisch' : 'Jij kiest zelf'));
+  if ($('ab')) $('ab').onchange = () => api('PATCH', '/api/polls/' + id, { autoBook: $('ab').checked }).then(() => toast($('ab').checked ? 'Wordt automatisch vastgelegd' : 'Jij kiest zelf'));
   $app.querySelectorAll('#add').forEach((b) => b.onclick = async () => {
     b.disabled = true; b.textContent = 'Agenda bekijken…';
     try {
@@ -566,16 +589,17 @@ function renderSettings() {
   const DN = ['ma', 'di', 'wo', 'do', 'vr', 'za', 'zo']; const days = new Set(s.days || [1, 2, 3, 4, 5]);
   $app.innerHTML = `${topbar()}<h1>Instellingen</h1>
   <div class="card stack"><h3>Google Agenda</h3>
-    ${s.googleConnected ? `<p class="small">Gekoppeld${s.googleEmail ? ' als <strong>' + esc(s.googleEmail) + '</strong>' : ''}. Prikkie kijkt alleen naar vrij/bezet en zet geprikte afspraken in je agenda.</p><button class="btn ghost" id="gd">Ontkoppel</button>`
-      : f.google ? `<p class="small muted">Koppel je agenda: dan stelt Prikkie alleen momenten voor waarop je echt vrij bent, en verstuurt hij de uitnodigingen.</p><a class="btn pin" href="/auth/google/start">Koppel Google Agenda</a>`
-      : `<p class="small muted">${DEMO ? 'In de demo staat Google uit.' : 'Nog niet ingesteld (zie README: GOOGLE_CLIENT_ID en GOOGLE_CLIENT_SECRET).'}</p>`}</div>
+    ${s.googleConnected ? `<p class="small">Gekoppeld${s.googleEmail ? ' als <strong>' + esc(s.googleEmail) + '</strong>' : ''}. Overlap kijkt alleen naar vrij/bezet en zet geprikte afspraken in je agenda.</p><button class="btn ghost" id="gd">Ontkoppel</button>`
+      : f.google ? `<p class="small muted">Koppel je agenda: dan stelt Overlap alleen momenten voor waarop je echt vrij bent, en verstuurt hij de uitnodigingen.</p><a class="btn pin" href="/auth/google/start?mode=calendar">Koppel Google Agenda</a>`
+      : `<p class="small muted">${DEMO ? 'In de demo staat Google uit.' : 'De Google-koppeling wordt nog ingesteld.'}</p>`}</div>
   <form class="card stack" id="sf" style="margin-top:14px">
-    <div class="grid2"><div><label class="f" for="on">Je naam</label><input class="input" id="on" value="${esc(s.ownerName || '')}"></div><div><label class="f" for="oe">Je e-mail</label><input class="input" id="oe" type="email" value="${esc(s.ownerEmail || '')}"></div></div>
+    <div><label class="f" for="on">Je naam <span class="muted" style="font-weight:400">(zien je genodigden)</span></label><input class="input" id="on" value="${esc(s.ownerName || '')}"></div>
+    ${ME.user ? `<p class="small muted" style="margin:0">Ingelogd als ${esc(ME.user.email)}</p>` : ''}
     <div><label class="f" for="abt">Over jou <span class="muted" style="font-weight:400">(helpt de AI de juiste opzet te kiezen)</span></label><textarea class="input" id="abt" rows="2">${esc(s.about || '')}</textarea></div>
     <div class="grid2"><div><label class="f" for="ds">Vroegst</label><input class="input" id="ds" type="time" step="900" value="${esc(s.dayStart || '10:00')}"></div><div><label class="f" for="de">Laatst</label><input class="input" id="de" type="time" step="900" value="${esc(s.dayEnd || '16:30')}"></div></div>
     <div><span class="f">Dagen</span><div class="chips" id="dd">${DN.map((n, i) => `<button type="button" class="chip" data-v="${i + 1}" aria-pressed="${days.has(i + 1)}">${n}</button>`).join('')}</div></div>
     <div><label class="f" for="sc">Aantal voorgestelde momenten</label><select class="input" id="sc">${[3, 4, 5, 6, 8].map((n) => `<option ${n === (s.slotCount || 6) ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
-    <label class="switch"><span>Standaard automatisch prikken</span><input type="checkbox" id="sa" ${s.autoBook !== false ? 'checked' : ''}></label>
+    <label class="switch"><span>Standaard automatisch vastleggen</span><input type="checkbox" id="sa" ${s.autoBook !== false ? 'checked' : ''}></label>
     <button class="btn pin big">Bewaar</button>
   </form>
   <p class="small muted" style="margin-top:14px">AI: ${f.ai ? 'aan' : 'uit (zet ANTHROPIC_API_KEY)'} · Mail: ${f.mail ? 'aan' : 'uit'}</p>
@@ -583,7 +607,7 @@ function renderSettings() {
   document.getElementById('dd').onclick = (e) => { const b = e.target.closest('.chip'); if (!b) return; const v = +b.dataset.v; days.has(v) ? days.delete(v) : days.add(v); b.setAttribute('aria-pressed', days.has(v)); };
   document.getElementById('sf').onsubmit = async (e) => {
     e.preventDefault(); const v = (x) => document.getElementById(x).value;
-    await api('PUT', '/api/settings', { ownerName: v('on').trim(), ownerEmail: v('oe').trim(), about: v('abt').trim(), dayStart: v('ds'), dayEnd: v('de'), days: [...days].sort(), slotCount: +v('sc'), autoBook: document.getElementById('sa').checked });
+    await api('PUT', '/api/settings', { ownerName: v('on').trim(), about: v('abt').trim(), dayStart: v('ds'), dayEnd: v('de'), days: [...days].sort(), slotCount: +v('sc'), autoBook: document.getElementById('sa').checked });
     toast('Bewaard'); nav('/');
   };
   const gd = document.getElementById('gd'); if (gd) gd.onclick = async () => { await api('POST', '/api/google/disconnect'); render(); };
@@ -611,7 +635,7 @@ async function renderJoin(t) {
     try { const r = await api('POST', '/api/j/' + t, { name: document.getElementById('jn').value }); store.set('prikkie-j-' + t, r.token); nav('/p/' + r.token); } catch (err) { toast(err.message); }
   };
 }
-function demoBack(pid) { return DEMO ? `<p style="margin:6px 0 0"><button class="btn sm ghost" data-nav="${pid ? '/prikkie/' + esc(pid) : '/'}">‹ Terug naar organisator</button></p>` : ''; }
+function demoBack(pid) { return DEMO ? `<p style="margin:6px 0 0"><button class="btn sm ghost" data-nav="${pid ? '/verzoek/' + esc(pid) : '/'}">‹ Terug naar organisator</button></p>` : ''; }
 
 /* ---------- genodigde: kiezen ---------- */
 async function renderInvitee(token) {
@@ -639,7 +663,7 @@ async function renderInvitee(token) {
     <h1>${esc(P.title)}</h1>
     <p class="muted">${durLabel(P.durationMin)}${P.location ? ' · ' + esc(P.location) : P.meet ? ' · online' : ''}${P.deadline ? ' · kiezen vóór ' + esc(fmt(P.deadline, { weekday: 'long', day: 'numeric', month: 'long' })) : ''}</p>
     ${P.goal || P.agenda?.length ? `<details class="more"><summary>Waar gaat het over?</summary><div class="card stack" style="margin-top:8px">${P.goal ? `<p class="goal">${esc(P.goal)}</p>` : ''}${P.agenda?.length ? `<ol class="agenda">${P.agenda.map((a) => `<li><b>${a.min}′</b><span>${esc(a.item)}</span></li>`).join('')}</ol>` : ''}</div></details>` : ''}
-    <div class="progress"><span class="badge gold">${race.filter((s) => !s.out).length} ${race.filter((s) => !s.out).length === 1 ? 'moment' : 'momenten'} in de race</span>${doneOthers.length ? `<span class="small muted">${esc(names(doneOthers))} ${doneOthers.length === 1 ? 'heeft' : 'hebben'} al gekozen</span>` : ''}</div>
+    <div class="progress"><span class="badge gold">${race.filter((s) => !s.out).length} ${race.filter((s) => !s.out).length === 1 ? 'moment' : 'momenten'} nog mogelijk</span>${doneOthers.length ? `<span class="small muted">${esc(names(doneOthers))} ${doneOthers.length === 1 ? 'heeft' : 'hebben'} al gekozen</span>` : ''}</div>
     ${!race.length ? `<div class="card" style="margin-top:12px"><p style="margin:0">Op geen enkel moment kan iedereen. ${esc(P.host)} krijgt een seintje en zet nieuwe momenten op deze pagina.</p></div>`
       : open === 0 ? `<div class="donebar pop" style="margin-top:12px">Klaar, ${esc(P.me.name.split(' ')[0])}! Je hoort het zodra het moment vaststaat. Wijzigen kan altijd.</div>`
       : `<p class="small muted" style="margin:12px 0 0">Tik per moment. "Kan niet" schrapt het meteen voor iedereen.</p>`}
@@ -685,10 +709,13 @@ async function renderInvitee(token) {
 
 /* ---------- start ---------- */
 if (DEMO) {
-  document.getElementById('banner').innerHTML = `<div class="demo">Demo: alles blijft in deze browser. Open de link als genodigde en kies zelf. <button id="reset">Opnieuw</button></div>`;
+  document.getElementById('banner').innerHTML = `<div class="demo">Demo: alles blijft in deze browser. Open de link als deelnemer en kies zelf. <button id="reset">Opnieuw</button></div>`;
   document.getElementById('reset').onclick = () => { window.demoReset(); location.hash = ''; render(); toast('Demo gewist'); };
 }
-if (!DEMO && /google=ok/.test(location.search)) { history.replaceState({}, '', '/'); setTimeout(() => toast('Google Agenda gekoppeld'), 400); }
+if (!DEMO && /[?&](google|welkom)=/.test(location.search)) {
+  const q = location.search; history.replaceState({}, '', '/');
+  setTimeout(() => toast(/google=ok/.test(q) ? 'Google Agenda gekoppeld' : /welkom/.test(q) ? 'Je bent ingelogd' : 'Probeer het nog een keer'), 400);
+}
 render();
 }
 </script>

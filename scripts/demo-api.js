@@ -1,4 +1,4 @@
-// Prikkie demo: dezelfde API als de Worker, maar in de browser. Alleen voor de demo-build.
+// Overlap demo: dezelfde API als de Worker, maar in de browser. Alleen voor de demo-build.
 (function () {
   const KEY = 'prikkie-demo-v5';
   const rid = (n = 10) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (b) => 'abcdefghijkmnpqrstuvwxyz23456789'[b % 32]).join('');
@@ -56,7 +56,7 @@
       const inv = invOf(p.id);
       if (!m[2] && method === 'GET') { const board = slotBoard(p.slots, inv); return { ...p, invitees: inv.map((i) => ({ ...i, done: isDone(i, board) })), board: rankBoard(board), origin: '' }; }
       if (!m[2] && method === 'PATCH') { Object.assign(p, body); autoBook(p); save(); return { ok: true }; }
-      if (m[2] === '/book') { Object.assign(p, { status: 'booked', bookedSlot: body.slotId, bookedReason: 'gekozen door ' + db.settings.ownerName }); save(); return { ok: true }; }
+      if (m[2] === '/book') { Object.assign(p, { status: 'booked', bookedSlot: body.slotId, bookedReason: 'vastgelegd door ' + db.settings.ownerName }); save(); return { ok: true }; }
       if (m[2] === '/cancel') { p.status = 'cancelled'; save(); return { ok: true }; }
       if (m[2] === '/invitees') { const i = mkInv(p, body.name); save(); return { token: i.token }; }
       if (m[2] === '/slots') { p.slots.push(...body.slots.map((s, i) => ({ ...s, id: 'n' + Date.now().toString(36) + i }))); save(); return { added: body.slots.length }; }
@@ -72,7 +72,7 @@
       const me = db.invitees.find((i) => i.token === m[1]); if (!me) err('Deze uitnodiging bestaat niet (meer)', 404);
       const p = pollOf(me.pollId);
       if (m[2] && method === 'POST') {
-        if (p.status !== 'open') err('Dit moment is al geprikt', 409);
+        if (p.status !== 'open') err('Het moment ligt al vast', 409);
         if (body.vote) me.votes[body.slotId] = body.vote; else delete me.votes[body.slotId];
         autoBook(p); save();
       } else if (method === 'POST') { if ('email' in body) me.email = body.email; save(); }

@@ -1,4 +1,4 @@
-// Prikkie — tijd- en slotlogica. Puur JavaScript zonder afhankelijkheden,
+// Overlap — tijd- en slotlogica. Puur JavaScript zonder afhankelijkheden,
 // zodat dezelfde code in de Worker én in de demo draait.
 
 export const TZ = 'Europe/Amsterdam';
@@ -152,7 +152,7 @@ export function rankBoard(board) {
 }
 
 /**
- * Bepaal of een Prikkie automatisch geprikt kan worden. Geeft { slotId, reason } of null.
+ * Bepaal of een verzoek automatisch vastgelegd kan worden. Geeft { slotId, reason } of null.
  */
 export function decideAutoBook(poll, invitees, now = Date.now()) {
   if (poll.status !== 'open' || !poll.autoBook || !invitees.length) return null;

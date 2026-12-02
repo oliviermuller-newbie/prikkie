@@ -1,29 +1,32 @@
-// Prikkie — koppelingen: Google Agenda, Claude (AI), e-mail (Resend) en .ics
+// Overlap — koppelingen: Google Agenda, Claude (AI), e-mail (Resend) en .ics
 
 import { TZ, utcToLocal, todayLocal, addDays } from './slots.js';
 
 /* ---------------- Google ---------------- */
 
-const OWNER_SCOPES = [
+const LOGIN_SCOPES = ['openid', 'email', 'profile'];
+const CALENDAR_SCOPES = [
   'openid', 'email',
   'https://www.googleapis.com/auth/calendar.events',
   'https://www.googleapis.com/auth/calendar.freebusy',
 ];
-const GUEST_SCOPES = ['https://www.googleapis.com/auth/calendar.freebusy'];
 
 export const googleEnabled = (env) => !!(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET);
 
-export function googleAuthUrl(env, origin, mode, state) {
+// mode 'login': alleen inloggen. mode 'calendar': agenda koppelen (blijvende toegang).
+export function googleAuthUrl(env, origin, mode, state, loginHint = '') {
+  const cal = mode === 'calendar';
   const p = new URLSearchParams({
     client_id: env.GOOGLE_CLIENT_ID,
     redirect_uri: origin + '/auth/google/callback',
     response_type: 'code',
-    scope: (mode === 'owner' ? OWNER_SCOPES : GUEST_SCOPES).join(' '),
-    access_type: mode === 'owner' ? 'offline' : 'online',
-    prompt: mode === 'owner' ? 'consent' : 'select_account',
+    scope: (cal ? CALENDAR_SCOPES : LOGIN_SCOPES).join(' '),
+    access_type: cal ? 'offline' : 'online',
+    prompt: cal ? 'consent' : 'select_account',
     include_granted_scopes: 'true',
     state,
   });
+  if (loginHint) p.set('login_hint', loginHint);
   return 'https://accounts.google.com/o/oauth2/v2/auth?' + p;
 }
 
@@ -64,11 +67,11 @@ export async function googleFreeBusy(accessToken, timeMin, timeMax) {
   return j.calendars?.primary?.busy || [];
 }
 
-export function decodeIdTokenEmail(idToken) {
+export function decodeIdToken(idToken) {
   try {
     const b = idToken.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
-    return JSON.parse(atob(b)).email || '';
-  } catch { return ''; }
+    return JSON.parse(decodeURIComponent(escape(atob(b))));
+  } catch { return {}; }
 }
 
 export async function googleCreateEvent(accessToken, ev) {
@@ -160,7 +163,7 @@ const STRUCT_TOOL = {
 };
 
 export async function aiStructure(env, { text, about = '', current = null, change = '' }, now = Date.now()) {
-  const system = `Je bent Prikkie, een ervaren meetingcoach en planner. Stel voor een planningsverzoek meteen de beste meetingstructuur voor.
+  const system = `Je bent Overlap, een ervaren meetingcoach en planner. Stel voor een planningsverzoek meteen de beste meetingstructuur voor.
 ${about ? 'Over de organisator: ' + about + '\n' : ''}Kalender (Europe/Amsterdam):
 ${calendarContext(now)}
 Regels:
@@ -209,7 +212,7 @@ export const mailEnabled = (env) => !!(env.RESEND_API_KEY && env.MAIL_FROM);
 export async function sendMail(env, { to, subject, html, ics }) {
   if (!mailEnabled(env) || !to) return false;
   const body = { from: env.MAIL_FROM, to: [to], subject, html };
-  if (ics) body.attachments = [{ filename: 'prikkie.ics', content: btoa(unescape(encodeURIComponent(ics))) }];
+  if (ics) body.attachments = [{ filename: 'overlap.ics', content: btoa(unescape(encodeURIComponent(ics))) }];
   const r = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { authorization: 'Bearer ' + env.RESEND_API_KEY, 'content-type': 'application/json' },
@@ -223,8 +226,8 @@ export function mailHtml(title, lines, cta) {
   return `<div style="font-family:Helvetica,Arial,sans-serif;max-width:520px;margin:auto;color:#15171c">
 <p style="font-size:22px;font-weight:800;margin:0 0 12px">${esc(title)}</p>
 ${lines.map((l) => `<p style="font-size:16px;line-height:1.5;margin:0 0 10px">${esc(l)}</p>`).join('')}
-${cta ? `<p style="margin:22px 0"><a href="${esc(cta.url)}" style="background:#ff4d2e;color:#fff;padding:13px 22px;border-radius:999px;font-weight:700;text-decoration:none">${esc(cta.label)}</a></p>` : ''}
-<p style="font-size:13px;color:#6b6f78;margin-top:28px">Verstuurd met Prikkie</p></div>`;
+${cta ? `<p style="margin:22px 0"><a href="${esc(cta.url)}" style="background:#2453e6;color:#fff;padding:13px 22px;border-radius:999px;font-weight:700;text-decoration:none">${esc(cta.label)}</a></p>` : ''}
+<p style="font-size:13px;color:#6b6f78;margin-top:28px">Verstuurd met Overlap</p></div>`;
 }
 
 /* ---------------- .ics ---------------- */
@@ -233,8 +236,8 @@ export function buildIcs({ uid, title, description, location, start, end, organi
   const f = (iso) => iso.replace(/[-:]/g, '').replace(/\.\d{3}/, '');
   const esc = (s) => String(s || '').replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/[,;]/g, (c) => '\\' + c);
   return [
-    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Prikkie//NL', 'METHOD:PUBLISH', 'BEGIN:VEVENT',
-    `UID:${uid}@prikkie`, `DTSTAMP:${f(new Date().toISOString())}`,
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Overlap//NL', 'METHOD:PUBLISH', 'BEGIN:VEVENT',
+    `UID:${uid}@overlap`, `DTSTAMP:${f(new Date().toISOString())}`,
     `DTSTART:${f(start)}`, `DTEND:${f(end)}`, `SUMMARY:${esc(title)}`,
     description ? `DESCRIPTION:${esc(description)}` : '', location ? `LOCATION:${esc(location)}` : '',
     organizer ? `ORGANIZER:mailto:${organizer}` : '',
