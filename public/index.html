@@ -73,6 +73,10 @@ label.f{display:block;font-weight:600;font-size:14px;margin:0 0 6px}
 .magic textarea::placeholder{color:color-mix(in srgb,var(--bg) 45%,transparent)}
 .magic .hint{color:color-mix(in srgb,var(--bg) 60%,transparent);font-size:14px}
 .magic .go{background:var(--pin);color:#fff}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.mic{width:56px;height:56px;border-radius:50%;border:0;background:rgba(255,255,255,.12);color:#fff;display:grid;place-items:center;cursor:pointer;flex:none}
+.mic.on{background:#e5484d;animation:pulse 1.2s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 10px rgba(229,72,77,.2)}}
 .magic{background:linear-gradient(160deg,#0f1a2e,#18295a);color:#fff}.magic textarea::placeholder{color:rgba(255,255,255,.45)}.magic .hint{color:rgba(255,255,255,.7)}.magic #ex{box-shadow:inset 0 0 0 2px rgba(255,255,255,.25)!important;color:#fff!important}
 
 /* lijst */
@@ -362,22 +366,51 @@ async function renderHome() {
   const polls = await api('GET', '/api/polls');
   const open = polls.filter((p) => p.status === 'open'), done = polls.filter((p) => p.status === 'booked');
   $app.innerHTML = `${topbar()}
-  <h1>Wat wil je plannen${ME.settings?.ownerName ? ', ' + esc(ME.settings.ownerName.split(' ')[0]) : ''}?</h1>
-  ${!DEMO && ME.features.google && !ME.settings?.googleConnected ? `<a class="card row" href="/auth/google/start?mode=calendar" style="text-decoration:none;margin-bottom:14px;gap:12px"><svg width="22" height="26" viewBox="0 0 26 30" aria-hidden="true" style="color:var(--ink);flex:none"><use href="#tack"/></svg><span style="flex:1"><strong>Koppel je Google Agenda</strong><br><span class="small muted">Dan stelt Overlap alleen momenten voor waarop je echt vrij bent.</span></span><span class="muted">›</span></a>` : ''}
-  <form class="magic" id="mf">
-    <label for="mt" class="hint">Zeg het in één zin. Overlap stelt de opzet voor, zoekt tijd in je agenda en maakt één link voor iedereen.</label>
-    <textarea id="mt" rows="3" placeholder="${esc(EX[0])}"></textarea>
-    <div class="spread"><button type="button" class="btn sm ghost" id="ex" style="color:inherit;box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--bg) 25%,transparent)">Voorbeeld</button>
-    <button class="btn go big" id="mgo">Plan het</button></div>
+  <form class="magic" id="mf" style="margin-top:14px">
+    <label for="mt" class="sr">Wat zullen we plannen?</label>
+    <textarea id="mt" rows="3" placeholder="Wat zullen we plannen?"></textarea>
+    <div class="spread">
+      ${SpeechRec ? `<button type="button" class="mic" id="mic" aria-label="Inspreken" aria-pressed="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>` : '<span></span>'}
+      <button class="btn go big" id="mgo">Plan het</button>
+    </div>
   </form>
+  ${!DEMO && ME.features.google && !ME.settings?.googleConnected ? `<a class="card row" href="/auth/google/start?mode=calendar" style="text-decoration:none;margin-top:14px;gap:12px"><svg width="22" height="26" viewBox="0 0 26 30" aria-hidden="true" style="color:var(--ink);flex:none"><use href="#tack"/></svg><span style="flex:1"><strong>Koppel je Google Agenda</strong><br><span class="small muted">Dan worden alleen momenten voorgesteld waarop je echt vrij bent.</span></span><span class="muted">›</span></a>` : ''}
   ${open.length ? `<h2>Loopt nog</h2><div class="plist">${open.map(pItem).join('')}</div>` : ''}
-  ${done.length ? `<h2>Vastgelegd</h2><div class="plist">${done.slice(0, 10).map(pItem).join('')}</div>` : ''}
-  ${!polls.length ? `<div class="empty" style="margin-top:28px"><p>Nog niks gepland. Typ hierboven wat je wilt plannen.</p></div>` : ''}`;
+  ${done.length ? `<h2>Vastgelegd</h2><div class="plist">${done.slice(0, 10).map(pItem).join('')}</div>` : ''}`;
   const mt = document.getElementById('mt');
-  let ei = 0; document.getElementById('ex').onclick = () => { mt.value = EX[ei++ % EX.length]; mt.focus(); };
   mt.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); document.getElementById('mf').requestSubmit(); } });
-  document.getElementById('mf').onsubmit = (e) => { e.preventDefault(); window.__draft = { text: mt.value.trim() || mt.placeholder }; nav('/nieuw'); };
+  document.getElementById('mf').onsubmit = (e) => {
+    e.preventDefault(); stopMic();
+    const text = mt.value.trim(); if (!text) { mt.focus(); return toast('Zeg of typ wat je wilt plannen'); }
+    window.__draft = { text }; nav('/nieuw');
+  };
+  const mic = document.getElementById('mic');
+  if (mic) mic.onclick = () => (REC ? stopMic() : startMic(mt, mic));
 }
+
+/* ---------- inspreken (spraakherkenning van de browser) ---------- */
+const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+let REC = null;
+function startMic(field, btn) {
+  try {
+    const r = new SpeechRec();
+    r.lang = 'nl-NL'; r.interimResults = true; r.continuous = true;
+    const base = field.value.trim();
+    let finals = '';
+    r.onresult = (e) => {
+      let interim = '';
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        if (e.results[i].isFinal) finals += e.results[i][0].transcript; else interim += e.results[i][0].transcript;
+      }
+      field.value = [base, (finals + ' ' + interim).trim()].filter(Boolean).join(' ');
+    };
+    r.onerror = (e) => { toast(e.error === 'not-allowed' ? 'Geef de browser toegang tot je microfoon' : 'Inspreken lukte niet, probeer het nog eens'); };
+    r.onend = () => { REC = null; btn.classList.remove('on'); btn.setAttribute('aria-pressed', 'false'); };
+    r.start(); REC = r; btn.classList.add('on'); btn.setAttribute('aria-pressed', 'true');
+  } catch { toast('Inspreken werkt niet in deze browser'); }
+}
+function stopMic() { if (REC) { try { REC.stop(); } catch {} } }
+
 function pItem(p) {
   const booked = p.status === 'booked';
   const slot = booked ? p.slots.find((s) => s.id === p.bookedSlot) : p.best;
