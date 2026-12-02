@@ -1,0 +1,6 @@
+# Jouw wachtwoord om in te loggen als organisator
+OWNER_PASSWORD=
+# Een lange willekeurige tekst (beveiligt je inlogsessie)
+SESSION_SECRET=
+# Optioneel: Claude API-sleutel voor de AI-meetingstructuur (console.anthropic.com)
+ANTHROPIC_API_KEY=

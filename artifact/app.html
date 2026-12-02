@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prikkie</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Gabarito:wght@700;800&family=Schibsted+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<!--STYLE-->
+<style>
+/* Extra voor de werkende versie */
+.magic .bar{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.mic{width:52px;height:52px;border-radius:50%;border:0;background:color-mix(in srgb,var(--bg) 14%,transparent);color:inherit;display:grid;place-items:center;cursor:pointer;flex:none}
+.mic.on{background:var(--pin);animation:pulse 1.2s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 10px rgba(255,77,46,.18)}}
+.think{display:flex;gap:12px;align-items:center;padding:26px 4px;color:var(--soft);font-weight:600}
+.think i{width:10px;height:10px;border-radius:50%;background:var(--pin);animation:hop .9s infinite}
+.think i:nth-child(2){animation-delay:.15s}.think i:nth-child(3){animation-delay:.3s}
+@keyframes hop{50%{transform:translateY(-8px);opacity:.5}}
+.struct{display:grid;gap:14px}
+.kind{display:flex;gap:8px;flex-wrap:wrap}
+.goal{font:700 19px/1.35 var(--display);letter-spacing:-.005em}
+.agenda{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.agenda li{display:grid;grid-template-columns:52px minmax(0,1fr);gap:10px;padding:9px 0;border-top:1px solid var(--line)}
+.agenda li:first-child{border-top:0}
+.agenda b{font:800 15px/1.4 var(--display);color:var(--pin)}
+.pp{display:grid;gap:8px}
+.prow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.prow:first-child{border-top:0}
+.prow .face{width:38px;height:38px;font-size:14px}
+.prow input{border:0;background:transparent;font-size:14px;color:var(--soft);padding:2px 0;width:100%}
+.prow input:focus{outline:none;color:var(--ink)}
+.tag{font-size:12px;font-weight:700;padding:3px 8px;border-radius:99px;background:var(--bg);color:var(--soft);white-space:nowrap}
+.tag.found{background:light-dark(#dff5ea,#123326);color:var(--ok)}
+.tag.miss{background:var(--pin-soft);color:light-dark(#a3260f,#ff8f7a)}
+.opts{display:grid;gap:8px}
+.opt{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--bg);border-radius:14px;padding:10px 12px}
+.opt .n{font:800 18px/1 var(--display);color:var(--pin);text-align:center}
+.opt .rm{border:0;background:none;width:36px;height:36px;border-radius:50%;cursor:pointer;color:var(--soft);font-size:18px}
+.tip{background:var(--lemon-soft);border-radius:14px;padding:12px 14px;font-size:15px}
+.revise{display:flex;gap:8px}
+.revise input{flex:1}
+.reply{font-size:14px;color:var(--soft);margin-top:6px;font-style:italic}
+.err{background:var(--pin-soft);border-radius:14px;padding:12px 14px;font-size:15px}
+.mini{font-size:13px;color:var(--soft)}
+.big-cta{display:flex;flex-direction:column;gap:6px;align-items:stretch}
+.prow details.more summary{font-weight:500;color:var(--soft);min-height:40px}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"><div class="loading">Even laden…</div></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="tack" viewBox="0 0 26 30"><path d="M13 15v14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="13" cy="10" r="9" fill="#ff4d2e"/><circle cx="10" cy="7" r="2.6" fill="#fff" opacity=".55"/></symbol>
+</svg>
+<script>
+{
+/*SLOTS*/
+
+/* ============ basis ============ */
+const $app = document.getElementById('app');
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const tackSvg = (cls = 'tack') => `<svg class="${cls}" aria-hidden="true" style="color:var(--ink)"><use href="#tack"/></svg>`;
+const logoSvg = `<svg viewBox="0 0 26 30" aria-hidden="true" style="color:var(--ink)"><use href="#tack"/></svg>`;
+const GCAL = 'Google Calendar', GMAIL = 'Gmail';
+let DB = null, MCP = null, SAMPLE = null, DICT = null, USER = null;
+let SET = { name: 'Olivier', about: '', dayStart: '10:00', dayEnd: '16:30', days: [1, 2, 3, 4, 5], busyCals: null, bookCal: '', signoff: 'Groet,\nOlivier' };
+let PRIKS = [];            // alle Prikkies
+let VIEW = { name: 'home' };
+let DRAFT = null;          // voorstel in de maak
+let mem = {};              // fallback-opslag als db ontbreekt
+
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('on');
+  clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), 3000);
+}
+const rid = () => Math.random().toString(36).slice(2, 10);
+
+/* ============ tijd ============ */
+const fmt = (iso, o) => new Date(iso).toLocaleString('nl-NL', { timeZone: TZ, ...o });
+const dayLabel = (iso) => { const s = fmt(iso, { weekday: 'long', day: 'numeric', month: 'long' }); return s.charAt(0).toUpperCase() + s.slice(1); };
+const shortDay = (iso, lang = 'nl') => new Date(iso).toLocaleString(lang === 'en' ? 'en-GB' : 'nl-NL', { timeZone: TZ, weekday: 'short', day: 'numeric', month: 'short' }).replace('.', '');
+const hm = (iso) => fmt(iso, { hour: '2-digit', minute: '2-digit' });
+const localIso = (iso) => new Date(iso).toLocaleString('sv-SE', { timeZone: TZ }).replace(' ', 'T').slice(0, 19);
+const durLabel = (m) => (m % 60 === 0 ? `${m / 60} uur` : m > 60 ? `${Math.floor(m / 60)} uur ${m % 60} min` : `${m} min`);
+const initials = (n) => String(n || '?').split(/\s+/).filter(Boolean).slice(0, 2).map((x) => x[0].toUpperCase()).join('') || '?';
+const optLine = (o, i, lang) => `${i + 1}. ${shortDay(o.start, lang)}, ${hm(o.start)}–${hm(o.end)}`;
+function calendarContext() {
+  const today = todayLocal();
+  const names = ['maandag', 'dinsdag', 'woensdag', 'donderdag', 'vrijdag', 'zaterdag', 'zondag'];
+  const out = [];
+  for (let i = 0; i < 21; i++) { const d = addDays(today, i); const wd = new Date(d + 'T12:00:00Z').getUTCDay() || 7; out.push(`${d} ${names[wd - 1]}${i === 0 ? ' (vandaag)' : ''}`); }
+  return out.join('\n');
+}
+
+/* ============ koppelingen ============ */
+function mcpMessage(e, server) {
+  const s = e?.server || server || 'de koppeling';
+  switch (e?.code) {
+    case 'needs_reauth': return `${s} moet opnieuw gekoppeld worden: claude.ai → Instellingen → Connectors.`;
+    case 'server_not_connected': case 'selection_required': return `${s} is niet gekoppeld. Voeg hem toe via claude.ai → Instellingen → Connectors.`;
+    case 'not_in_manifest': return `Je hebt ${s} voor Prikkie uitgezet. Zet hem aan via de toestemmingen van deze pagina.`;
+    case 'approval_required': return `Prikkie heeft je toestemming nodig voor ${s}. Tik nog een keer.`;
+    case 'blocked_by_policy': return `${s} is door je organisatie geblokkeerd voor deze pagina.`;
+    case 'server_unavailable': return `${s} reageert even niet. Probeer het zo nog eens.`;
+    case 'not_granted': case 'capability_disabled': return 'Open Prikkie in Claude om je agenda en mail te gebruiken.';
+    default: return (e?.message || 'Er ging iets mis') + (s ? ` (${s})` : '');
+  }
+}
+async function call(server, tool, input, retryRead = false) {
+  if (!MCP) throw { code: 'not_granted', message: 'Geen koppelingen in deze weergave' };
+  try { return (await MCP.callTool(server, tool, input)).payload; }
+  catch (e) {
+    if (retryRead && e?.retryable) { await new Promise((r) => setTimeout(r, (e.retryAfterMs || 800) + Math.random() * 400)); return (await MCP.callTool(server, tool, input)).payload; }
+    throw e;
+  }
+}
+async function ai(prompt, tier = 'default') {
+  if (!SAMPLE) throw { code: 'no_ai' };
+  try { return await SAMPLE.json(prompt, { modelTier: tier }); }
+  catch (e) { if (e?.code === 'not_granted') SAMPLE = null; throw e; }
+}
+
+/* ============ opslag ============ */
+async function saveP(p) {
+  p.updatedAt = new Date().toISOString();
+  const i = PRIKS.findIndex((x) => x.id === p.id); if (i >= 0) PRIKS[i] = p; else PRIKS.unshift(p);
+  if (DB) { try { await DB.collection('prikkies').doc(p.id).set(JSON.parse(JSON.stringify(p))); } catch (e) { toast('Opslaan lukte niet: ' + (e.message || e.code)); } }
+  else { try { localStorage.setItem('prikkie-v2', JSON.stringify(PRIKS)); } catch {} }
+}
+async function delP(p) { PRIKS = PRIKS.filter((x) => x.id !== p.id); if (DB) await DB.collection('prikkies').doc(p.id).delete().catch(() => {}); else try { localStorage.setItem('prikkie-v2', JSON.stringify(PRIKS)); } catch {} }
+async function saveSettings() { if (DB) await DB.doc('config/settings').set({ ...SET }).catch(() => {}); else try { localStorage.setItem('prikkie-set', JSON.stringify(SET)); } catch {} }
+
+/* ============ lokale terugval zonder AI ============ */
+const DAYS = [['maandag', 'ma'], ['dinsdag', 'di'], ['woensdag', 'wo'], ['donderdag', 'do'], ['vrijdag', 'vr'], ['zaterdag', 'za'], ['zondag', 'zo']];
+function localStructure(text) {
+  const t = ' ' + text.toLowerCase() + ' ';
+  const today = todayLocal(); const wd = (d) => new Date(d + 'T12:00:00Z').getUTCDay() || 7;
+  let dur = /half (uur|uurtje)|30 ?min/.test(t) ? 30 : /kwartier/.test(t) ? 15 : /anderhalf|90 ?min/.test(t) ? 90 : 60;
+  let from = addDays(today, 1), to = addDays(today, 12);
+  if (/volgende week/.test(t)) { from = addDays(today, 8 - wd(today)); to = addDays(from, 4); }
+  else if (/deze week/.test(t)) to = addDays(today, Math.max(1, 5 - wd(today)));
+  const pm = text.match(/\bmet\s+(.+?)(?=\s+(?:volgende|deze|morgen|over|binnen|in|op|om|voor|rond|liefst|graag|ergens|'s|na|komende)\b|[.!?]|$)/i);
+  const people = pm ? pm[1].split(/\s*(?:,|\ben\b|&)\s*/i).map((n) => n.trim()).filter(Boolean).map((name) => ({ name: name.replace(/^\w/, (c) => c.toUpperCase()), role: 'nodig', why: '' })) : [];
+  const online = /online|video|meet|bellen|call/.test(t);
+  return { lang: 'nl', type: 'Overleg', title: people.length ? 'Overleg met ' + people.map((p) => p.name).join(', ') : 'Overleg', goal: 'Samen een besluit nemen over de volgende stap.', durationMin: dur, format: online ? 'online' : 'fysiek', location: '', from, to, daypart: /middag/.test(t) ? 'afternoon' : /ochtend/.test(t) ? 'morning' : 'any', people, agenda: [{ item: 'Doel en stand van zaken', min: Math.round(dur * 0.25) }, { item: 'Bespreken en opties', min: Math.round(dur * 0.5) }, { item: 'Besluit en actiepunten', min: dur - Math.round(dur * 0.25) - Math.round(dur * 0.5) }], prep: [], tip: '', intro: 'Ik wil graag even met je afstemmen.' };
+}
+
+/* ============ AI: meetingstructuur ============ */
+const SCHEMA = `{"lang":"nl|en","type":"kort label, bv. Beslismoment, Brainstorm, Kennismaking, Statusupdate, 1-op-1, Klantgesprek, Demo, Lunch","title":"max 40 tekens","goal":"Na afloop ... (één zin)","durationMin":45,"format":"online|fysiek|bellen","location":"","from":"YYYY-MM-DD","to":"YYYY-MM-DD","daypart":"any|morning|afternoon|evening","people":[{"name":"","email":"alleen als het adres letterlijk in het verzoek staat, anders leeg","role":"nodig|optioneel","why":"max 8 woorden"}],"agenda":[{"item":"","min":10}],"prep":["max 2 korte punten"],"tip":"één praktische tip of leeg","intro":"1-2 zinnen voor de uitnodigingsmail, ik-vorm, natuurlijk, zonder datums"}`;
+function structurePrompt(text, current, change) {
+  return `Je bent Prikkie, een ervaren meetingcoach en planner. Stel voor dit verzoek meteen de beste meetingstructuur voor.
+Organisator: ${SET.name}${SET.about ? ' — ' + SET.about : ''}
+Kalender (Europe/Amsterdam):
+${calendarContext()}
+
+Verzoek: """${text}"""
+${current ? `Huidig voorstel: ${JSON.stringify(current)}\nGevraagde wijziging: """${change}"""\nPas het voorstel aan en geef het volledige nieuwe voorstel.` : ''}
+Regels:
+- Kies type en duur bij het doel: beslissen 30-45 min, brainstorm 60-90, kennismaking 30, statusupdate 15-30, 1-op-1 30, klantgesprek 45-60, lunch of borrel 60-90. Liever korter dan langer.
+- Agendaminuten tellen precies op tot durationMin. 2 tot 5 punten, concreet voor dit onderwerp, laatste punt gaat over besluiten of vervolg.
+- format "online" tenzij fysiek logisch is (lunch, borrel, locatie genoemd); bij online location leeg.
+- Geen periode genoemd: vanaf morgen 10 werkdagen. "volgende week" = maandag t/m vrijdag van volgende week. Urgent = de komende 3 werkdagen.
+- Noem alleen mensen die genoemd worden, nooit de organisator. role "optioneel" alleen als dat logisch is.
+- tip: alleen iets dat echt helpt (bv. "Met 7 mensen: wijs een gespreksleider aan" of "Dit kan ook async via een kort memo"), anders leeg.
+- Taal van alle tekst = taal van het verzoek (lang).
+Antwoord met ALLEEN dit JSON-object, zonder uitleg:
+${SCHEMA}`;
+}
+function cleanStructure(s, text) {
+  const base = localStructure(text);
+  const o = { ...base, ...(s || {}) };
+  o.durationMin = Math.max(15, Math.min(240, Math.round((+o.durationMin || 60) / 15) * 15));
+  o.people = (Array.isArray(o.people) ? o.people : []).filter((p) => p && p.name).slice(0, 15).map((p) => ({ name: String(p.name).slice(0, 60), role: p.role === 'optioneel' ? 'optioneel' : 'nodig', why: String(p.why || '').slice(0, 80), email: p.email || '' }));
+  o.agenda = (Array.isArray(o.agenda) ? o.agenda : []).slice(0, 6).map((a) => ({ item: String(a.item || '').slice(0, 90), min: Math.max(1, +a.min || 5) }));
+  o.prep = (Array.isArray(o.prep) ? o.prep : []).slice(0, 3).map(String);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(o.from)) o.from = base.from;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(o.to) || o.to < o.from) o.to = addDays(o.from, 9);
+  if (o.from < todayLocal()) o.from = todayLocal();
+  o.lang = o.lang === 'en' ? 'en' : 'nl';
+  return o;
+}
+
+/* ============ e-mailadressen vinden ============ */
+const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z]/g, '');
+// Alleen een suggestie als er precies één adres is dat zowel voor- als achternaam bevat.
+// Nooit automatisch invullen: de organisator bevestigt zelf.
+async function suggestEmail(name) {
+  const parts = name.trim().split(/\s+/).map(norm).filter((x) => x.length > 1);
+  if (parts.length < 2) return null;
+  const first = parts[0], last = parts[parts.length - 1];
+  const res = await call(GMAIL, 'search_threads', { query: `"${name.trim()}"`, pageSize: 15, view: 'THREAD_VIEW_METADATA_ONLY' }, true);
+  const hits = {};
+  for (const th of res?.threads || []) for (const m of th.messages || []) {
+    for (const a of [m.sender, ...(m.toRecipients || []), ...(m.ccRecipients || [])].filter(Boolean)) {
+      const addr = String(a).toLowerCase().replace(/^.*</, '').replace(/>.*$/, '').trim();
+      const local = norm(addr.split('@')[0]);
+      if (MY.has(addr) || !local.includes(first) || !local.includes(last)) continue;
+      hits[addr.replace(/\./g, '')] = th.id;
+    }
+  }
+  const keys = Object.keys(hits);
+  if (keys.length !== 1) return null;
+  const th = await call(GMAIL, 'get_thread', { threadId: hits[keys[0]], messageFormat: 'METADATA_ONLY' }, true);
+  for (const m of th?.messages || []) for (const a of [m.sender, ...(m.toRecipients || []), ...(m.ccRecipients || [])].filter(Boolean)) {
+    const addr = String(a).toLowerCase().replace(/^.*</, '').replace(/>.*$/, '').trim();
+    if (addr.replace(/\./g, '') === keys[0]) return addr;
+  }
+  return null;
+}
+let CONTACTS = {};
+const ckey = (n) => String(n || '').trim().toLowerCase();
+async function rememberContact(name, email) {
+  if (!name || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email || '')) return;
+  if (CONTACTS[ckey(name)] === email) return;
+  CONTACTS[ckey(name)] = email;
+  if (DB) await DB.doc('config/contacts').set({ map: CONTACTS }).catch(() => {}); else try { localStorage.setItem('prikkie-contacts', JSON.stringify(CONTACTS)); } catch {}
+}
+const validMail = (e) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e || '');
+const MY = new Set();
+
+/* ============ vrije momenten ============ */
+async function busyCalendars() {
+  if (SET.busyCals && SET.busyCals.length) return SET.busyCals;
+  const r = await call(GCAL, 'list_calendars', { pageSize: 50 }, true);
+  const cals = (r?.calendars || []).map((c) => c.id).filter((id) => /@/.test(id) && !/group\.(v\.)?calendar|import\.calendar|#holiday/.test(id));
+  SET.busyCals = cals.slice(0, 5); SET.bookCal = SET.bookCal || cals[0] || '';
+  for (const c of cals) MY.add(c.toLowerCase());
+  saveSettings();
+  return SET.busyCals;
+}
+async function findOptions(s) {
+  let free = null, source = 'werktijden';
+  try {
+    const cals = await busyCalendars();
+    const r = await call(GCAL, 'suggest_time', {
+      attendeeEmails: cals, startTime: `${s.from}T00:00:00`, endTime: `${s.to}T23:59:00`, durationMinutes: s.durationMin,
+      preferences: { startHour: SET.dayStart, endHour: SET.dayEnd, excludeWeekends: !(SET.days || []).some((d) => d > 5), pageSize: 25 },
+    }, true);
+    free = (r?.timeSlots || []).map((x) => ({ start: x.startTime || x.start?.dateTime, end: x.endTime || x.end?.dateTime })).filter((x) => x.start && x.end);
+    source = 'agenda';
+  } catch (e) { s._calError = mcpMessage(e, GCAL); }
+  const opts = suggestSlots({ from: s.from, to: s.to, durationMin: s.durationMin, daypart: s.daypart, dayStart: SET.dayStart, dayEnd: SET.dayEnd, days: SET.days, free, count: 5 });
+  return { opts: opts.map((o, i) => ({ ...o, id: 'o' + (i + 1) + rid().slice(0, 3) })), source };
+}
+
+/* ============ mails ============ */
+function inviteText(p, person) {
+  const en = p.lang === 'en';
+  const first = person.name.split(' ')[0];
+  const lines = [en ? `Hi ${first},` : `Hoi ${first},`, '', p.intro || (en ? "I'd like to plan a short meeting with you." : 'Ik wil graag iets met je inplannen.'), ''];
+  if (p.goal) lines.push((en ? 'Goal: ' : 'Doel: ') + p.goal);
+  lines.push((en ? 'Duration: ' : 'Duur: ') + `${p.durationMin} ${en ? 'minutes' : 'minuten'}` + (p.format === 'online' ? (en ? ', online' : ', online') : p.location ? `, ${p.location}` : ''));
+  if (p.agenda?.length) { lines.push('', en ? 'Agenda:' : 'Agenda:'); for (const a of p.agenda) lines.push(`- ${a.item} (${a.min} min)`); }
+  lines.push('', en ? 'Which of these work for you?' : 'Welke momenten passen jou?');
+  p.options.forEach((o, i) => lines.push(optLine(o, i, p.lang)));
+  lines.push('', en ? 'Just reply with the numbers that work (e.g. "1 and 3"), or say it in your own words. I\'ll send the invite.' : 'Antwoord gewoon met de nummers die je uitkomen (bijvoorbeeld "1 en 3"), of zeg het in je eigen woorden. Dan stuur ik de uitnodiging.');
+  lines.push('', SET.signoff || SET.name);
+  return lines.join('\n');
+}
+async function sendInvites(p) {
+  const results = [];
+  for (const person of p.people) {
+    if (person.channel !== 'mail' || !validMail(person.email) || person.threadId) continue;
+    try {
+      const r = await call(GMAIL, 'send_message', { to: [person.email], subject: (p.lang === 'en' ? `${p.title}: when works for you?` : `${p.title}: wanneer kun je?`), body: inviteText(p, person) });
+      person.threadId = r?.threadId || r?.message?.threadId || ''; person.sentId = r?.id || '';
+      person.sentAt = new Date().toISOString(); person.status = 'wacht'; person.sentVia = 'mail';
+      rememberContact(person.name, person.email);
+      results.push(person.name);
+    } catch (e) { person.error = mcpMessage(e, GMAIL); }
+  }
+  return results;
+}
+function stripQuoted(text) {
+  const out = [];
+  for (const line of String(text || '').split(/\r?\n/)) {
+    if (/^\s*>/.test(line)) continue;
+    if (/^(Op|On) .+(schreef|wrote).*:?\s*$/i.test(line.trim()) || /^-{2,}\s*(Original|Oorspronkelijk)/i.test(line.trim()) || /^(Van|From):\s/.test(line.trim())) break;
+    out.push(line);
+  }
+  return out.join('\n').trim().slice(0, 1500);
+}
+async function parseReply(p, person, text) {
+  const list = p.options.map((o, i) => `${i + 1} (id ${o.id}): ${dayLabel(o.start)} ${hm(o.start)}-${hm(o.end)}`).join('\n');
+  let res;
+  try {
+    res = await ai(`Iemand antwoordt op een planningsverzoek. Bepaal per optie of deze persoon kan.
+Opties:
+${list}
+Kalender:
+${calendarContext()}
+Antwoord van ${person.name}: """${text}"""
+Regels: genoemde nummers of momenten = yes. Als de persoon duidelijk kiest, zijn niet-genoemde opties no. Twijfel of "liever niet" = maybe. Afgezegd of "kan geen van allen" = alles no.
+Antwoord met ALLEEN JSON: {"votes":{"<id>":"yes|maybe|no"},"note":"samenvatting in max 10 woorden, Nederlands, bv. 'kan 1 en 3, liever niet vrijdag'"}`, 'quick');
+  } catch {
+    const nums = (text.match(/\b[1-9]\b/g) || []).map(Number);
+    res = { votes: Object.fromEntries(p.options.map((o, i) => [o.id, nums.length ? (nums.includes(i + 1) ? 'yes' : 'no') : 'maybe'])), note: nums.length ? 'kan ' + nums.join(', ') : 'handmatig nakijken' };
+  }
+  const votes = {};
+  for (const o of p.options) votes[o.id] = ['yes', 'maybe', 'no'].includes(res?.votes?.[o.id]) ? res.votes[o.id] : 'maybe';
+  Object.assign(person, { votes, note: String(res?.note || '').slice(0, 120), replyText: text.slice(0, 600), status: 'geantwoord', respondedAt: new Date().toISOString() });
+}
+async function checkReplies(p, silent) {
+  let found = 0, err = '';
+  for (const person of p.people) {
+    if (!person.threadId || person.status === 'geantwoord') continue;
+    try {
+      const th = await call(GMAIL, 'get_thread', { threadId: person.threadId, messageFormat: 'PLAIN_TEXT' }, true);
+      const msgs = th?.messages || [];
+      const me = String(msgs[0]?.sender || '').toLowerCase();
+      if (me) MY.add(me.replace(/^.*</, '').replace(/>.*$/, ''));
+      const replies = msgs.slice(1).filter((m) => { const s = String(m.sender || '').toLowerCase(); return s && s !== me && ![...MY].some((x) => s.includes(x)); });
+      const last = replies[replies.length - 1];
+      if (!last) continue;
+      const text = stripQuoted(last.plaintextBody || last.snippet || '');
+      if (!text) continue;
+      await parseReply(p, person, text); found++;
+    } catch (e) { err = mcpMessage(e, GMAIL); }
+  }
+  p.lastChecked = new Date().toISOString();
+  await saveP(p);
+  if (!silent) toast(err || (found ? `${found} nieuw${found === 1 ? ' antwoord' : 'e antwoorden'} verwerkt` : 'Nog geen nieuwe antwoorden'));
+  return found;
+}
+async function book(p, optId) {
+  const o = p.options.find((x) => x.id === optId);
+  const en = p.lang === 'en';
+  const desc = [p.goal && (en ? 'Goal: ' : 'Doel: ') + p.goal, p.agenda?.length && (en ? 'Agenda:\n' : 'Agenda:\n') + p.agenda.map((a) => `• ${a.item} (${a.min} min)`).join('\n'), p.prep?.length && (en ? 'Prep:\n' : 'Voorbereiding:\n') + p.prep.map((x) => '• ' + x).join('\n')].filter(Boolean).join('\n\n');
+  const input = {
+    summary: p.title, startTime: localIso(o.start), endTime: localIso(o.end), description: desc,
+    attendees: p.people.filter((x) => x.email).map((x) => ({ email: x.email, displayName: x.name, optionalAttendee: x.role === 'optioneel' })),
+    addGoogleMeetUrl: p.format === 'online', notificationLevel: 'ALL',
+  };
+  if (p.format !== 'online' && p.location) input.location = p.location;
+  if (SET.bookCal) input.calendarId = SET.bookCal;
+  const r = await call(GCAL, 'create_event', input);
+  Object.assign(p, { status: 'geprikt', bookedId: optId, eventLink: r?.htmlLink || r?.event?.htmlLink || '', meetLink: r?.hangoutLink || r?.conferenceData?.entryPoints?.[0]?.uri || '' });
+  await saveP(p);
+}
+
+/* ============ ranking ============ */
+const ranked = (p) => rankSlots(p.options, p.people.map((x) => ({ votes: x.votes || {}, respondedAt: x.respondedAt })));
+function verdict(p) {
+  const need = p.people.filter((x) => x.role !== 'optioneel');
+  const r = rankSlots(p.options, need.map((x) => ({ votes: x.votes || {}, respondedAt: x.respondedAt })));
+  const allIn = need.every((x) => x.respondedAt);
+  const perfect = r.find((s) => s.allYes);
+  if (allIn && perfect) return { kind: 'perfect', slot: perfect };
+  if (allIn) return { kind: 'best', slot: r[0] };
+  return null;
+}
+
+/* ============ render ============ */
+function go(v) { VIEW = v; render(); window.scrollTo(0, 0); }
+function topbar() {
+  return `<header class="top"><button class="logo" data-go="home" aria-label="Prikkie">${logoSvg}<span>Prikkie</span></button>
+  <button class="icon-btn" data-go="settings" aria-label="Instellingen"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.4"/><circle cx="10" cy="17" r="2.4"/></svg></button></header>`;
+}
+document.addEventListener('click', (e) => {
+  const g = e.target.closest('[data-go]'); if (!g) return;
+  e.preventDefault(); const [name, id] = g.dataset.go.split(':'); go({ name, id });
+});
+function render() {
+  if (VIEW.name === 'draft' && DRAFT) return renderDraft();
+  if (VIEW.name === 'detail') return renderDetail(VIEW.id);
+  if (VIEW.name === 'settings') return renderSettings();
+  return renderHome();
+}
+
+/* ---------- home ---------- */
+const EX = ['Beslissen over de nieuwe retourflow met Kyla en Leonie, volgende week, online', 'Kennismaken met een nieuwe CSM-kandidaat, half uur deze week', 'Brainstorm Q1-plannen met Quinten en Maurits, liefst fysiek op kantoor'];
+function renderHome() {
+  const open = PRIKS.filter((p) => p.status === 'verstuurd'), done = PRIKS.filter((p) => p.status === 'geprikt');
+  $app.innerHTML = `${topbar()}
+  <h1>Wat wil je plannen?</h1>
+  <form class="magic" id="mf">
+    <label for="mt" class="hint">Zeg het in één zin. Prikkie bedenkt de meeting, zoekt tijd in je agenda en mailt iedereen.</label>
+    <textarea id="mt" rows="3" placeholder="${esc(EX[0])}"></textarea>
+    <div class="bar">
+      <div class="row">${DICT ? `<button type="button" class="mic" id="mic" aria-label="Inspreken"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>` : ''}
+      <button type="button" class="btn sm ghost" id="ex" style="color:inherit;box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--bg) 25%,transparent)">Voorbeeld</button></div>
+      <button class="btn go big" id="mgo">Prik maar</button>
+    </div>
+  </form>
+  ${!SAMPLE ? `<p class="small muted" style="margin-top:10px">AI is niet beschikbaar in deze weergave; Prikkie gebruikt een eenvoudige structuur.</p>` : ''}
+  ${open.length ? `<h2>Wacht op antwoord</h2><div class="plist">${open.map(item).join('')}</div>` : ''}
+  ${done.length ? `<h2>Geprikt</h2><div class="plist">${done.slice(0, 8).map(item).join('')}</div>` : ''}
+  ${!PRIKS.length ? `<div class="empty" style="margin-top:28px"><p>Nog niks gepland. Typ of spreek hierboven in wat je wilt plannen.</p></div>` : ''}`;
+  const mt = document.getElementById('mt');
+  let ei = 0; document.getElementById('ex').onclick = () => { mt.value = EX[ei++ % EX.length]; mt.focus(); };
+  mt.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); document.getElementById('mf').requestSubmit(); } });
+  document.getElementById('mf').onsubmit = (e) => { e.preventDefault(); startDraft(mt.value.trim() || mt.placeholder); };
+  const mic = document.getElementById('mic');
+  if (mic) {
+    let base = '';
+    DICT.onPartial(({ text }) => { mt.value = (base + ' ' + text).trim(); });
+    DICT.onFinal(({ text }) => { base = (base + ' ' + text).trim(); mt.value = base; });
+    DICT.onState(({ state }) => { mic.classList.toggle('on', state === 'listening'); if (state === 'idle' && mt.value.trim().length > 8) document.getElementById('mgo').focus(); });
+    mic.onclick = () => {
+      if (mic.classList.contains('on')) { DICT.stop().catch(() => {}); return; }
+      base = mt.value.trim();
+      DICT.start().catch((err) => { if (err?.code === 'not_granted') { mic.remove(); toast('Microfoon niet toegestaan, typen kan altijd'); } });
+    };
+  }
+}
+function item(p) {
+  const total = p.people.length, resp = p.people.filter((x) => x.respondedAt).length;
+  const booked = p.status === 'geprikt'; const o = booked && p.options.find((x) => x.id === p.bookedId);
+  const v = !booked && verdict(p);
+  return `<button class="card pitem ${booked ? 'booked' : ''}" data-go="detail:${esc(p.id)}">
+    <span class="dot">${booked ? `<svg viewBox="0 0 24 24" fill="none" stroke="#7a5d00" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>` : tackSvg('')}</span>
+    <span><h3>${esc(p.title)}</h3><span class="small muted">${booked ? esc(dayLabel(o.start) + ', ' + hm(o.start)) : v ? (v.kind === 'perfect' ? 'Iedereen kan, tik om te prikken' : 'Iedereen heeft geantwoord') : `${resp} van ${total} geantwoord`}</span>
+    ${booked ? '' : `<span class="meter" style="display:block"><i style="width:${total ? Math.round(resp / total * 100) : 0}%"></i></span>`}</span>
+    <span aria-hidden="true" class="muted">›</span></button>`;
+}
+
+/* ---------- nieuw voorstel ---------- */
+async function startDraft(text) {
+  DRAFT = { id: rid() + rid(), text, status: 'concept', createdAt: new Date().toISOString(), _busy: 'Prikkie denkt na over de beste opzet…' };
+  go({ name: 'draft' });
+  let s;
+  try { s = await ai(structurePrompt(text)); } catch { s = null; }
+  Object.assign(DRAFT, cleanStructure(s, text), { _ai: !!s });
+  DRAFT._busy = 'Agenda checken en adressen zoeken…'; render();
+  await Promise.all([fillOptions(DRAFT), fillEmails(DRAFT)]);
+  DRAFT._busy = ''; render();
+}
+async function fillOptions(d) { const r = await findOptions(d); d.options = r.opts; d.source = r.source; }
+async function fillEmails(d) {
+  await Promise.all(d.people.map(async (p) => {
+    if (validMail(p.email)) { p.known = 'genoemd'; }
+    else if (CONTACTS[ckey(p.name)]) { p.email = CONTACTS[ckey(p.name)]; p.known = 'bekend'; }
+    else { p.email = ''; try { p.suggest = await suggestEmail(p.name); } catch {} }
+    if (!p.channel) p.channel = p.email ? 'mail' : 'whatsapp';
+  }));
+}
+function renderDraft() {
+  const d = DRAFT;
+  if (d._busy && !d.title) { $app.innerHTML = `${topbar()}<h1>Even denken…</h1><p class="muted">"${esc(d.text)}"</p><div class="think"><i></i><i></i><i></i><span>${esc(d._busy)}</span></div>`; return; }
+  const total = d.agenda.reduce((a, b) => a + b.min, 0);
+  const viaMail = d.people.filter((p) => p.channel === 'mail').length, viaWa = d.people.length - viaMail;
+  const mailMissing = d.people.some((p) => p.channel === 'mail' && !validMail(p.email));
+  $app.innerHTML = `${topbar()}
+  <div class="kind" style="margin-top:14px"><span class="badge">${tackSvg('')} ${esc(d.type)}</span><span class="badge gold">${durLabel(d.durationMin)} · ${esc(d.format === 'online' ? 'online' : d.format === 'bellen' ? 'bellen' : d.location || 'op locatie')}</span></div>
+  <h1>${esc(d.title)}</h1>
+  <div class="struct">
+    <div class="card stack">
+      <p class="goal">${esc(d.goal)}</p>
+      ${d.agenda.length ? `<ol class="agenda">${d.agenda.map((a) => `<li><b>${a.min}′</b><span>${esc(a.item)}</span></li>`).join('')}</ol>` : ''}
+      ${d.prep.length ? `<p class="small muted" style="margin:0">Voorbereiding: ${esc(d.prep.join(' · '))}</p>` : ''}
+      ${d.tip ? `<div class="tip">${esc(d.tip)}</div>` : ''}
+      <div><span class="f">Duur</span><div class="chips" id="dur">${[15, 30, 45, 60, 90].map((m) => `<button class="chip" data-v="${m}" aria-pressed="${m === d.durationMin}">${durLabel(m)}</button>`).join('')}</div></div>
+    </div>
+
+    <div class="card">
+      <div class="spread"><h3>Met wie</h3><span class="mini">jij kiest per persoon: mail of WhatsApp</span></div>
+      <div class="pp" style="margin-top:8px">${d.people.map((p, i) => `<div class="prow" style="align-items:start"><span class="face ${p.role === 'optioneel' ? '' : 'yes'}">${esc(initials(p.name))}</span>
+        <div><strong>${esc(p.name)}</strong>${p.role === 'optioneel' ? ' <span class="tag">optioneel</span>' : ''}${p.known === 'bekend' ? ' <span class="tag found">bekend adres</span>' : ''}
+          <div class="seg" role="group" aria-label="Kanaal voor ${esc(p.name)}" style="margin:8px 0 4px"><button class="y" data-ch="${i}:mail" aria-pressed="${p.channel === 'mail'}">Mail</button><button class="n" data-ch="${i}:whatsapp" aria-pressed="${p.channel === 'whatsapp'}">WhatsApp</button></div>
+          ${p.channel === 'mail' ? `<input class="input" style="min-height:42px;margin-top:6px" data-mail="${i}" type="email" value="${esc(p.email || '')}" placeholder="e-mailadres van ${esc(p.name.split(' ')[0])}" aria-label="E-mail van ${esc(p.name)}">
+` : `<div class="mini">Je krijgt straks een bericht om in WhatsApp te plakken.</div>`}
+          ${!p.email && p.suggest ? `<div class="row" style="margin-top:6px"><span class="mini">In je mail gevonden: ${esc(p.suggest)}. Klopt dat?</span><button class="btn sm ghost" data-use="${i}">Ja, mail hierheen</button></div>` : ''}
+        </div>
+        <button data-rmp="${i}" aria-label="Haal ${esc(p.name)} weg" style="border:0;background:none;width:36px;height:36px;cursor:pointer;color:var(--soft);font-size:18px">×</button></div>`).join('')}</div>
+      <form class="row" id="ap" style="margin-top:10px"><input class="input" id="apn" placeholder="Iemand toevoegen" style="flex:1 1 140px"><button class="btn sm">Voeg toe</button></form>
+      ${d._mailError ? `<p class="err small" style="margin-top:10px">${esc(d._mailError)}</p>` : ''}
+    </div>
+
+    <div class="card">
+      <div class="spread"><h3>Momenten die jij kunt</h3><span class="mini">${d.source === 'agenda' ? 'uit je agenda' : 'op basis van werktijden'}</span></div>
+      ${d._busy ? `<div class="think"><i></i><i></i><i></i><span>${esc(d._busy)}</span></div>` : d.options?.length ? `<div class="opts" style="margin-top:10px">${d.options.map((o, i) => `<div class="opt"><span class="n">${i + 1}</span><div><strong>${esc(dayLabel(o.start))}</strong><div class="mini">${hm(o.start)}–${hm(o.end)}</div></div><button class="rm" data-rmo="${esc(o.id)}" aria-label="Haal weg">×</button></div>`).join('')}</div>` : `<p class="muted small" style="margin-top:8px">Geen vrije plekken gevonden tussen ${esc(d.from)} en ${esc(d.to)}. Vraag hieronder om een andere periode.</p>`}
+      ${d._calError ? `<p class="err small" style="margin-top:10px">${esc(d._calError)}</p>` : ''}
+    </div>
+
+    <form class="revise" id="rv"><input class="input" id="rvt" placeholder="Iets anders? Bv. 'korter', 'pas over twee weken', 'voeg Rob toe'"><button class="btn sm ghost">Pas aan</button></form>
+  </div>
+  <div class="sticky big-cta"><button class="btn pin big" id="send" ${d._busy || !d.options?.length || !d.people.length || mailMissing ? 'disabled' : ''}>${mailMissing ? 'Vul de ontbrekende mailadressen in' : [viaMail && `Mail ${viaMail}`, viaWa && `${viaWa} via WhatsApp`].filter(Boolean).join(' · ') || 'Verder'}</button></div>`;
+
+  document.getElementById('dur').onclick = async (e) => { const b = e.target.closest('.chip'); if (!b) return; d.durationMin = +b.dataset.v; scaleAgenda(d); d._busy = 'Nieuwe momenten zoeken…'; render(); await fillOptions(d); d._busy = ''; render(); };
+  $app.querySelectorAll('[data-mail]').forEach((inp) => inp.onchange = () => { const p = d.people[+inp.dataset.mail]; p.email = inp.value.trim().toLowerCase(); p.known = ''; render(); });
+  $app.querySelectorAll('[data-ch]').forEach((b) => b.onclick = () => { const [i, ch] = b.dataset.ch.split(':'); d.people[+i].channel = ch; render(); });
+  $app.querySelectorAll('[data-use]').forEach((b) => b.onclick = () => { const p = d.people[+b.dataset.use]; p.email = p.suggest; p.suggest = ''; p.channel = 'mail'; render(); });
+  $app.querySelectorAll('[data-rmp]').forEach((b) => b.onclick = () => { d.people.splice(+b.dataset.rmp, 1); render(); });
+  $app.querySelectorAll('[data-rmo]').forEach((b) => b.onclick = () => { d.options = d.options.filter((o) => o.id !== b.dataset.rmo); render(); });
+  document.getElementById('ap').onsubmit = async (e) => { e.preventDefault(); const n = document.getElementById('apn').value.trim(); if (!n) return; const p = { name: n, role: 'nodig', why: '' }; d.people.push(p); await fillEmails({ people: [p] }); render(); };
+  document.getElementById('rv').onsubmit = async (e) => {
+    e.preventDefault(); const ch = document.getElementById('rvt').value.trim(); if (!ch) return;
+    d._busy = 'Voorstel aanpassen…'; render();
+    try {
+      const cur = { type: d.type, title: d.title, goal: d.goal, durationMin: d.durationMin, format: d.format, location: d.location, from: d.from, to: d.to, daypart: d.daypart, people: d.people.map(({ name, role, why }) => ({ name, role, why })), agenda: d.agenda, prep: d.prep, tip: d.tip, intro: d.intro, lang: d.lang };
+      const s = cleanStructure(await ai(structurePrompt(d.text, cur, ch)), d.text);
+      const old = Object.fromEntries(d.people.map((p) => [p.name.toLowerCase(), p]));
+      s.people = s.people.map((p) => { const o = old[p.name.toLowerCase()]; return o ? { ...p, email: o.email, channel: o.channel, known: o.known, suggest: o.suggest } : p; });
+      const needSlots = s.from !== d.from || s.to !== d.to || s.durationMin !== d.durationMin || s.daypart !== d.daypart;
+      Object.assign(d, s);
+      if (needSlots) await fillOptions(d);
+      await fillEmails(d);
+    } catch (err) { toast(SAMPLE ? 'Aanpassen lukte niet, probeer het anders te zeggen' : 'Aanpassen met AI kan alleen in Claude'); }
+    d._busy = ''; render();
+  };
+  document.getElementById('send').onclick = async () => {
+    const b = document.getElementById('send'); b.disabled = true; b.textContent = 'Versturen…';
+    d.status = 'verstuurd'; d.sentAt = new Date().toISOString();
+    d.people.forEach((p) => { p.status = 'wacht'; p.votes = {}; });
+    const sent = await sendInvites(d);
+    delete d._busy; delete d._calError; delete d._mailError;
+    const p = JSON.parse(JSON.stringify(d)); DRAFT = null;
+    await saveP(p);
+    const failed = p.people.filter((x) => x.error).length;
+    const wa = p.people.filter((x) => x.channel === 'whatsapp').length;
+    toast([sent.length && `Gemaild naar ${sent.join(', ')}`, failed && `${failed} mislukt`, wa && 'Stuur nu de WhatsApp-berichten'].filter(Boolean).join(' · ') || 'Opgeslagen');
+    go({ name: 'detail', id: p.id });
+  };
+}
+function scaleAgenda(d) {
+  const tot = d.agenda.reduce((a, b) => a + b.min, 0) || 1;
+  let acc = 0; d.agenda.forEach((a, i) => { a.min = i === d.agenda.length - 1 ? d.durationMin - acc : Math.max(5, Math.round(a.min / tot * d.durationMin / 5) * 5); acc += a.min; });
+}
+
+/* ---------- detail ---------- */
+function renderDetail(id) {
+  const p = PRIKS.find((x) => x.id === id); if (!p) return go({ name: 'home' });
+  const booked = p.status === 'geprikt';
+  const bo = booked && p.options.find((x) => x.id === p.bookedId);
+  const v = !booked && verdict(p);
+  const r = ranked(p);
+  const resp = p.people.filter((x) => x.respondedAt).length;
+  $app.innerHTML = `${topbar()}
+  <div class="kind" style="margin-top:14px"><span class="badge">${tackSvg('')} ${esc(p.type || 'Meeting')}</span><span class="badge gold">${durLabel(p.durationMin)} · ${esc(p.format === 'online' ? 'online' : p.location || p.format)}</span></div>
+  <h1>${esc(p.title)}</h1>
+  <p class="muted">${resp} van ${p.people.length} geantwoord${p.lastChecked ? ' · mail gecheckt om ' + esc(hm(p.lastChecked)) : ''}</p>
+
+  ${booked ? `<div class="ticket pop" style="margin-top:14px">${tackSvg('tackbig')}<p class="small" style="font-weight:700;margin-bottom:6px">Geprikt en uitgenodigd</p>
+    <div class="big">${esc(dayLabel(bo.start))}</div><div class="big">${hm(bo.start)}–${hm(bo.end)}</div>
+    <div class="row" style="margin-top:16px">${/^https:\/\//.test(p.eventLink || '') ? `<a class="btn" href="${esc(p.eventLink)}" target="_blank" rel="noopener">Open in Google Agenda</a>` : ''}<span class="small">Iedereen met e-mail heeft een uitnodiging van je agenda gekregen.</span></div></div>` : ''}
+
+  ${v ? `<div class="card stack pop" style="margin-top:14px;border:2px solid var(--lemon)"><h3>${v.kind === 'perfect' ? 'Iedereen kan!' : 'Iedereen heeft geantwoord'}</h3>
+    <p style="margin:0">${esc(dayLabel(v.slot.start))}, ${hm(v.slot.start)}–${hm(v.slot.end)}${v.kind === 'best' ? ` · ${v.slot.yes} kan, ${v.slot.maybe} misschien, ${v.slot.no} niet` : ''}</p>
+    <button class="btn pin big" data-book="${esc(v.slot.id)}">Zet in ieders agenda</button></div>` : ''}
+
+  ${!booked ? `<h2>Antwoorden</h2>
+  <div class="row" style="margin-bottom:12px"><button class="btn sm" id="chk">Check mijn mail</button></div>` : '<h2>Wie</h2>'}
+  <div class="card"><div class="pp">${p.people.map((x, i) => `<div class="prow" style="align-items:start"><span class="face ${x.respondedAt ? 'yes' : ''}">${esc(initials(x.name))}</span>
+    <div><strong>${esc(x.name)}</strong> <span class="mini">${esc(x.email || 'geen e-mail')}</span>
+      <div class="state ${x.respondedAt ? 'done' : ''}">${x.error ? esc(x.error) : x.respondedAt ? esc(x.note || 'Heeft geantwoord') : x.threadId ? 'Gemaild, wacht op antwoord' : x.sentVia === 'whatsapp' ? 'Via WhatsApp gestuurd, wacht op antwoord' : 'Nog niet gestuurd'}</div>
+      ${x.replyText ? `<div class="reply">"${esc(x.replyText.slice(0, 160))}${x.replyText.length > 160 ? '…' : ''}"</div>` : ''}
+      ${!booked && !x.respondedAt ? `<div class="row" style="margin-top:8px">
+        <a class="btn sm ${x.threadId ? 'ghost' : ''}" data-wa="${i}" href="https://wa.me/?text=${encodeURIComponent(inviteText(p, x))}" target="_blank" rel="noopener">WhatsApp</a>
+        <button class="btn sm ghost" data-copy="${i}">Kopieer bericht</button>
+        ${!x.threadId ? `<button class="btn sm ghost" data-mailnow="${i}">${validMail(x.email) ? 'Mail ' + esc(x.email) : 'Mail…'}</button>` : ''}</div>
+        <details class="more"><summary class="small">Antwoord via WhatsApp of telefoon? Plak het hier</summary>
+        <div class="stack" style="margin:6px 0 10px"><textarea class="input" rows="2" data-paste="${i}" placeholder="Bv. '2 en 3' of 'dinsdag kan ik niet'"></textarea><button class="btn sm" data-parse="${i}">Verwerk antwoord</button></div></details>` : ''}
+    </div><span></span></div>`).join('')}</div></div>
+
+  ${resp ? `<h2>Stand per moment</h2><div class="res">${r.map((s, i) => `<div class="ritem ${!booked && i === 0 && s.score > 0 ? 'best' : ''}">
+    <div><div class="row"><h3>${p.options.findIndex((o) => o.id === s.id) + 1}. ${esc(shortDay(s.start))} · ${hm(s.start)}</h3>${booked && s.id === p.bookedId ? '<span class="badge gold">Geprikt</span>' : ''}</div>
+    <div class="faces">${p.people.map((x) => { const vv = x.respondedAt ? (x.votes?.[s.id] || 'no') : ''; return `<span class="face ${vv}" title="${esc(x.name)}">${esc(initials(x.name))}</span>`; }).join('')}</div>
+    <div class="small muted" style="margin-top:6px">${s.yes} kan${s.maybe ? ` · ${s.maybe} misschien` : ''}${s.no ? ` · ${s.no} niet` : ''}</div></div>
+    ${booked ? '' : `<button class="btn ${i === 0 ? 'pin' : 'ghost'} sm" data-book="${esc(s.id)}">Prik dit</button>`}</div>`).join('')}</div>` : ''}
+
+  <details class="more" style="margin-top:22px"><summary>De opzet van deze meeting</summary>
+    <div class="card stack" style="margin-top:8px"><p class="goal">${esc(p.goal || '')}</p>${(p.agenda || []).length ? `<ol class="agenda">${p.agenda.map((a) => `<li><b>${a.min}′</b><span>${esc(a.item)}</span></li>`).join('')}</ol>` : ''}</div></details>
+  <div class="row" style="margin-top:18px"><button class="btn ghost sm" id="del">${booked ? 'Uit de lijst halen' : 'Annuleren'}</button></div>`;
+
+  const chk = document.getElementById('chk');
+  if (chk) chk.onclick = async () => { chk.disabled = true; chk.textContent = 'Mail checken…'; await checkReplies(p); render(); };
+  $app.querySelectorAll('[data-book]').forEach((b) => b.onclick = async () => {
+    b.disabled = true; b.textContent = 'In de agenda zetten…';
+    try { await book(p, b.dataset.book); toast('Geprikt! Uitnodigingen zijn verstuurd'); render(); }
+    catch (e) { toast(mcpMessage(e, GCAL)); b.disabled = false; b.textContent = 'Probeer opnieuw'; }
+  });
+  $app.querySelectorAll('[data-parse]').forEach((b) => b.onclick = async () => {
+    const i = +b.dataset.parse; const t = $app.querySelector(`[data-paste="${i}"]`).value.trim(); if (!t) return;
+    b.disabled = true; b.textContent = 'Lezen…'; await parseReply(p, p.people[i], t); await saveP(p); toast('Verwerkt'); render();
+  });
+  const markWa = async (x) => { if (!x.threadId && x.sentVia !== 'whatsapp') { x.sentVia = 'whatsapp'; x.status = 'wacht'; x.sentAt = new Date().toISOString(); await saveP(p); } };
+  $app.querySelectorAll('[data-copy]').forEach((b) => b.onclick = async () => {
+    const x = p.people[+b.dataset.copy];
+    try { await navigator.clipboard.writeText(inviteText(p, x)); toast('Bericht gekopieerd, plak het in WhatsApp'); await markWa(x); render(); } catch { toast('Kopiëren lukte niet'); }
+  });
+  $app.querySelectorAll('[data-wa]').forEach((a) => a.addEventListener('click', () => { setTimeout(async () => { await markWa(p.people[+a.dataset.wa]); render(); }, 300); }));
+  $app.querySelectorAll('[data-mailnow]').forEach((b) => b.onclick = async () => {
+    const x = p.people[+b.dataset.mailnow];
+    if (!validMail(x.email)) {
+      const row = b.closest('.row'); row.innerHTML = `<input class="input" type="email" placeholder="e-mailadres van ${esc(x.name.split(' ')[0])}" style="flex:1 1 200px;min-height:42px"><button class="btn sm">Mail</button>`;
+      const inp = row.querySelector('input'); inp.focus();
+      row.querySelector('button').onclick = async () => { const e = inp.value.trim().toLowerCase(); if (!validMail(e)) return toast('Dat is geen geldig mailadres'); x.email = e; x.channel = 'mail'; await doMail(x); };
+      return;
+    }
+    x.channel = 'mail'; b.disabled = true; await doMail(x);
+  });
+  async function doMail(x) {
+    delete x.error; await sendInvites({ ...p, people: [x] });
+    await saveP(p); toast(x.error || `Gemaild naar ${x.name}`); render();
+  }
+  const del = document.getElementById('del');
+  del.onclick = async () => { if (!del.dataset.sure) { del.dataset.sure = 1; del.textContent = 'Zeker? Tik nog een keer'; return; } await delP(p); go({ name: 'home' }); };
+}
+
+/* ---------- instellingen ---------- */
+function renderSettings() {
+  const DN = ['ma', 'di', 'wo', 'do', 'vr', 'za', 'zo']; const days = new Set(SET.days || [1, 2, 3, 4, 5]);
+  $app.innerHTML = `${topbar()}<h1>Instellingen</h1>
+  <form class="card stack" id="sf">
+    <div><label class="f" for="nm">Je naam</label><input class="input" id="nm" value="${esc(SET.name)}"></div>
+    <div><label class="f" for="ab">Over jou <span class="muted" style="font-weight:400">(helpt de AI de juiste meeting voor te stellen)</span></label><textarea class="input" id="ab" rows="2" placeholder="Bv. ondernemer, werkt aan Returnista en Katapull, houdt van korte meetings">${esc(SET.about)}</textarea></div>
+    <div class="grid2"><div><label class="f" for="ds">Vroegst</label><input class="input" id="ds" type="time" step="900" value="${esc(SET.dayStart)}"></div><div><label class="f" for="de">Laatst</label><input class="input" id="de" type="time" step="900" value="${esc(SET.dayEnd)}"></div></div>
+    <div><span class="f">Dagen</span><div class="chips" id="dd">${DN.map((n, i) => `<button type="button" class="chip" data-v="${i + 1}" aria-pressed="${days.has(i + 1)}">${n}</button>`).join('')}</div></div>
+    <div><label class="f" for="bc">Agenda's die meetellen als bezet</label><input class="input" id="bc" value="${esc((SET.busyCals || []).join(', '))}" placeholder="Automatisch"></div>
+    <div><label class="f" for="bk">Afspraken zetten in</label><input class="input" id="bk" value="${esc(SET.bookCal || '')}" placeholder="Je hoofdagenda"></div>
+    <div><label class="f" for="so">Afsluiting van je mails</label><textarea class="input" id="so" rows="2">${esc(SET.signoff)}</textarea></div>
+    <button class="btn pin big">Bewaar</button>
+  </form>
+  <div class="card small" style="margin-top:14px"><h3 style="margin-bottom:6px">Koppelingen</h3>
+    <p style="margin:0">AI: ${SAMPLE ? 'aan' : 'niet beschikbaar in deze weergave'} · Agenda en mail: ${MCP ? 'via je Google Calendar- en Gmail-koppeling in Claude' : 'open Prikkie in Claude om ze te gebruiken'} · Opslag: ${DB ? 'in Claude, op al je apparaten' : 'alleen in deze browser'}</p></div>`;
+  document.getElementById('dd').onclick = (e) => { const b = e.target.closest('.chip'); if (!b) return; const v = +b.dataset.v; days.has(v) ? days.delete(v) : days.add(v); b.setAttribute('aria-pressed', days.has(v)); };
+  document.getElementById('sf').onsubmit = async (e) => {
+    e.preventDefault(); const g = (i) => document.getElementById(i).value.trim();
+    Object.assign(SET, { name: g('nm') || 'Ik', about: g('ab'), dayStart: g('ds'), dayEnd: g('de'), days: [...days].sort(), busyCals: g('bc') ? g('bc').split(/[,\s]+/).filter((x) => x.includes('@')) : null, bookCal: g('bk'), signoff: document.getElementById('so').value.trim() });
+    await saveSettings(); toast('Bewaard'); go({ name: 'home' });
+  };
+}
+
+/* ============ start ============ */
+async function boot() {
+  render();
+  const cl = window.claude;
+  if (cl && cl.use) {
+    [DB, MCP, SAMPLE, DICT, USER] = await Promise.all(['db', 'mcp', 'sample', 'dictation', 'user'].map((n) => cl.use(n).catch(() => null)));
+  }
+  if (DB) {
+    try {
+      const s = await DB.doc('config/settings').get(); if (s.exists) SET = { ...SET, ...s.data() };
+      const c = await DB.doc('config/contacts').get(); if (c.exists) CONTACTS = { ...(c.data().map || {}) };
+      DB.collection('prikkies').orderBy('createdAt', 'desc').limit(200).onSnapshot((snap) => {
+        PRIKS = snap.docs.map((d) => ({ ...d.data() }));
+        const a = document.activeElement;
+        if (VIEW.name === 'draft' || (a && /TEXTAREA|INPUT/.test(a.tagName) && a.value)) return;
+        render();
+      }, () => {});
+    } catch {}
+  } else {
+    try { PRIKS = JSON.parse(localStorage.getItem('prikkie-v2') || '[]'); SET = { ...SET, ...JSON.parse(localStorage.getItem('prikkie-set') || '{}') }; CONTACTS = JSON.parse(localStorage.getItem('prikkie-contacts') || '{}'); } catch {}
+  }
+  for (const c of SET.busyCals || []) MY.add(c.toLowerCase());
+  render();
+  // Bij openen: antwoorden ophalen voor lopende Prikkies (hooguit eens per 2 minuten).
+  if (MCP) setTimeout(async () => {
+    for (const p of PRIKS.filter((x) => x.status === 'verstuurd')) {
+      if (p.lastChecked && Date.now() - Date.parse(p.lastChecked) < 120e3) continue;
+      const n = await checkReplies(p, true).catch(() => 0);
+      if (n) toast(`Nieuw antwoord op "${p.title}"`);
+    }
+    if (VIEW.name !== 'draft') render();
+  }, 1500);
+}
+boot();
+}
+</script>
+</body>
+</html>
