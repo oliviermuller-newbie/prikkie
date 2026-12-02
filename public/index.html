@@ -73,6 +73,7 @@ label.f{display:block;font-weight:600;font-size:14px;margin:0 0 6px}
 .magic textarea::placeholder{color:color-mix(in srgb,var(--bg) 45%,transparent)}
 .magic .hint{color:color-mix(in srgb,var(--bg) 60%,transparent);font-size:14px}
 .magic .go{background:var(--pin);color:#fff}
+.express{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;justify-content:space-between}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .mic{width:56px;height:56px;border-radius:50%;border:0;background:rgba(255,255,255,.12);color:#fff;display:grid;place-items:center;cursor:pointer;flex:none}
 .mic.on{background:#e5484d;animation:pulse 1.2s infinite}
@@ -362,6 +363,7 @@ const EX = [
   'Kennismaken met Lisa, half uur, volgende week, online',
   'Lunch met Daan en Noor, over twee weken, in de stad',
 ];
+const xLabel = (m) => (m === 90 ? '1,5 uur' : durLabel(m));
 const askLine = () => { const n = String(ME.settings?.ownerName || ME.user?.name || '').trim().split(/\s+/)[0]; return n ? `Wat zullen we plannen, ${n}?` : 'Wat zullen we plannen?'; };
 async function renderHome() {
   const polls = await api('GET', '/api/polls');
@@ -375,6 +377,10 @@ async function renderHome() {
       <button class="btn go big" id="mgo">Plan het</button>
     </div>
   </form>
+  <div class="card express" style="margin-top:12px">
+    <div><strong>Express-link</strong><div class="small muted">Kies de duur. Overlap kiest de tijden, iedereen vult zelf zijn naam in.</div></div>
+    <div class="chips" id="xp">${[15, 30, 45, 60, 90].map((m) => `<button type="button" class="chip" data-v="${m}">${xLabel(m)}</button>`).join('')}</div>
+  </div>
   ${!DEMO && ME.features.google && !ME.settings?.googleConnected ? `<a class="card row" href="/auth/google/start?mode=calendar" style="text-decoration:none;margin-top:14px;gap:12px"><svg width="22" height="26" viewBox="0 0 26 30" aria-hidden="true" style="color:var(--ink);flex:none"><use href="#tack"/></svg><span style="flex:1"><strong>Koppel je Google Agenda</strong><br><span class="small muted">Dan worden alleen momenten voorgesteld waarop je echt vrij bent.</span></span><span class="muted">›</span></a>` : ''}
   ${open.length ? `<h2>Loopt nog</h2><div class="plist">${open.map(pItem).join('')}</div>` : ''}
   ${done.length ? `<h2>Vastgelegd</h2><div class="plist">${done.slice(0, 10).map(pItem).join('')}</div>` : ''}`;
@@ -387,6 +393,19 @@ async function renderHome() {
   };
   const mic = document.getElementById('mic');
   if (mic) mic.onclick = () => (REC ? stopMic() : startMic(mt, mic));
+  document.getElementById('xp').onclick = async (e) => {
+    const b = e.target.closest('.chip'); if (!b || b.disabled) return;
+    const dur = +b.dataset.v; const all = [...document.querySelectorAll('#xp .chip')];
+    all.forEach((c) => { c.disabled = true; }); b.textContent = 'Link maken…';
+    try {
+      const from = plusDays(localDate(), 1);
+      const r = await api('POST', '/api/suggest', { from, to: plusDays(from, 13), durationMin: dur, daypart: 'any' });
+      if (!r.slots.length) throw new Error('Geen vrije momenten gevonden in de komende twee weken');
+      const first = String(ME.settings?.ownerName || ME.user?.name || '').split(/\s+/)[0];
+      const p = await api('POST', '/api/polls', { title: first ? `${durLabel(dur)} met ${first}` : `Afspraak van ${durLabel(dur)}`, type: 'Afspraak', durationMin: dur, slots: r.slots, meet: ME.settings?.meetDefault !== false, people: [] });
+      window.__fresh = true; nav('/verzoek/' + p.id);
+    } catch (err) { toast(err.message); all.forEach((c, i) => { c.disabled = false; c.textContent = xLabel([15, 30, 45, 60, 90][i]); }); }
+  };
 }
 
 /* ---------- inspreken (spraakherkenning van de browser) ---------- */
